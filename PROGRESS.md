@@ -6,6 +6,26 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Does preparing six more programs fix the long frames at Endor?
+
+**warm_levels** repeats [paired_levels](#can-earlier-model-detail-transitions-improve-endor). The original CubeXX started with 474 cached programs at 416×312. We checked all 468 previous entries and the six compiled on the first flight, along with the executable and controller sequence. The first three result columns cover the complete controlled flight. The last five include frames with at least 8,000 draws. Late intervals exceed 1/30 second.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| warm_levels | 30.78 | 19.33 | 2,612 / 6,069 | 212 / 213 | 45.90 | 35.59 | 6.43 | 24.13 |
+
+**warm_levels** used over 33.33 ms of game thread CPU time in 179 of 213 fleet frames. The draw phase exceeded that time on 148. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,271,081 of 28,311,552 visibility checks through the last sample, including loading. The last complete report covered 2,097,152 distance tests. Of 1,954,368 automatic tests, 1,212,991 used a recognized detail sequence. The trial changed the distance used by 1,212,991 tests, including loading. Of these, 54,672 moved out of their draw range and 54,704 moved into range. The longest unbroken sequence of late frames lasted 16.81 seconds.
+
+With six more programs available at startup, the repeat had 5 controlled intervals over 100 ms, down from 12. The game still compiled three programs. Two had appeared in other Endor flights. The longest interval took 911.79 ms at 6,894 draws, including 844.96 ms in graphics submission. The slowest five seconds improved from 18.18 to 19.33 fps. These measurements include every stall.
+
+Fleet performance stayed close to the original. Across 11 shared groups of 100 draws with a total weight of 110 frames, **level_control** averaged 43.89 ms per frame, **paired_levels** averaged 44.31 ms and **warm_levels** averaged 43.98 ms. The changes in model detail remain experimental. Each flight can encounter different ships and effects even with the same controller inputs.
+
+A separate diagnostic counted each screen transfer on the same route. All 226 fleet frames had a single display transfer. In 87 of them the game first copied the scene to a 640×480 texture, averaging 7,054 draws before that copy and 1,621 in the final group. The other 139 frames averaged 8,452 in the final group. We did not find a duplicated top and bottom scene render to combine during this fight.
+
+In 135 sampled mission loops with at least 8,000 draws, two groups of object renders accounted for 5,862 draws and 9.02 ms of game-thread CPU time on average. Three update calls that issued no drawing commands took another 8.20 ms. The instrumented loops averaged 36.01 ms of game-thread CPU time, including the timer calls. These samples are excluded from the frame-rate results.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py level_control paired_levels warm_levels` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py level_control paired_levels warm_levels` for the same mix of 100-draw groups.
+
 ### Can earlier model detail transitions improve Endor?
 
 A separate diagnostic sampled about one in 512 draw commands before visibility tests. One model submission path accounted for 80.3% of 4,638 fleet samples and 43.4% of 13,152 light samples. Fleet frames contain at least 8,000 draws. Light frames contain at most 3,500.
