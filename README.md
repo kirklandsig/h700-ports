@@ -26,8 +26,8 @@ Halo 2 and Rogue Leader both drop below 30 fps. The averages above come from sep
 
 **How close are the experimental builds to a steady 30 fps?**
 
-* [Rogue Leader at Endor](PROGRESS.md#can-endor-run-faster-with-less-copying-and-smaller-game-code) averaged 29.53 fps at 416×312 with the larger graphics cache. The slowest five seconds averaged 20.54 fps. In the fleet battle, 242 of 243 frames with at least 8,000 draws took longer than 33.33 ms.
-* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-much-do-preparation-and-queue-changes-save-in-metropolis) averaged 25.91 fps in the tank fight at 480×360. The slowest five seconds averaged 21.08 fps. With reduced detail and lighting effects, 3,581 of 4,525 frames missed the 30 fps deadline.
+* [Rogue Leader at Endor](PROGRESS.md#how-much-do-shader-preparation-and-position-transforms-affect-the-endor-fleet) averaged 29.38 fps at 416×312 with 489 cached programs. The slowest five seconds averaged 20.55 fps. No new programs compiled during flight, yet 194 of 195 fleet frames with at least 8,000 draws took longer than 33.33 ms.
+* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-run-when-the-scorpion-passes-the-barricade) averaged 26.23 fps on a 110-second drive past the barricade at 480×360 with reduced detail and lighting effects. Preparing 96 materials avoided compilation during the drive. The slowest five seconds averaged 21.38 fps and 2,073 of 2,891 frames missed the deadline.
 
 The table above gives the player build figures. These two experiments used separate test builds on the same handheld.
 

@@ -6,6 +6,34 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### How much do shader preparation and position transforms affect the Endor fleet?
+
+All three trials run at 416×312 on the RG CubeXX. The first three columns after the name cover the controlled flight. The last five cover fleet frames with at least 8,000 draws. Late intervals exceed 1/30 second.
+
+- **pooled_levels** starts [paired_levels](#can-earlier-model-detail-transitions-improve-endor) with 489 cached programs. The original cache contained 468. We verified all 21 additions against the same handheld's saved programs across 39 flights. The executable and controller inputs match the first run.
+- **fixed_matrix** uses [strips](#how-much-time-do-position-loads-and-visibility-tests-take-at-endor) with the original 468 programs. It looks up the transform once for triangle strips that use one position matrix. Strips with per-vertex matrix indices keep the original checks. We compared the decisions in two suites of 1,018,000 inputs each under ARM64 emulation.
+- **matrix_rows** also starts from **strips**. It computes four columns of a game object transform together. The original calculation handles exceptional inputs and memory accesses. We checked the register state and memory writes against the original across 65,536 ARM64 cases, including 12,206 where the new calculation read and wrote overlapping areas.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| pooled_levels | 29.38 | 20.55 | 2,971 / 5,916 | 194 / 195 | 46.27 | 34.99 | 7.23 | 24.21 |
+| fixed_matrix | 30.23 | 15.69 | 2,502 / 5,833 | 221 / 222 | 44.33 | 34.08 | 6.97 | 21.77 |
+| matrix_rows | 28.92 | 20.31 | 3,040 / 5,841 | 269 / 270 | 44.82 | 34.54 | 7.62 | 22.16 |
+
+**pooled_levels** used over 33.33 ms of game thread CPU time in 156 of 195 fleet frames. The draw phase exceeded that time on 122. Audio gaps totaled 4 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,341,737 of 29,360,128 visibility checks through the last sample, including loading. The last complete report covered 2,359,296 distance tests. Of 2,193,408 automatic tests, 1,329,616 used a recognized detail sequence. The trial changed the distance used by 1,329,616 tests, including loading. Of these, 56,149 moved out of their draw range and 56,567 moved into range. The longest unbroken sequence of late frames lasted 21.18 seconds.
+
+**fixed_matrix** used over 33.33 ms of game thread CPU time in 158 of 222 fleet frames. The draw phase exceeded that time on 98. Audio gaps totaled 5 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,700,477 of 28,835,840 visibility checks through the last sample, including loading. Of 20,700,477 strip checks, 20,506,564 used a single position matrix through the last complete report. The longest unbroken sequence of late frames lasted 12.31 seconds.
+
+**matrix_rows** used over 33.33 ms of game thread CPU time in 188 of 270 fleet frames. The draw phase exceeded that time on 152. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,714,331 of 30,932,992 visibility checks through the last sample, including loading. Game code used the four-column calculation for 2,621,440 of 3,958,311 calls through the last complete report. The longest unbroken sequence of late frames lasted 19.31 seconds.
+
+The pooled cache avoided new OpenGL compilations during the flight. The longest interval fell from 1,322.13 ms in **paired_levels** and 911.79 ms in **warm_levels** to 372.54 ms in **pooled_levels**. Five intervals still took more than 100 ms. The longest coincided with 275.79 ms of submission work. Across the same 14 fleet draw ranges, frame times averaged 46.19, 45.41 and 46.09 ms respectively. The cache reduced the largest observed hitch while leaving fleet pacing far short of the target.
+
+The single-matrix path ran on 20,506,564 of 20,700,477 strip checks. Despite a 30.23 fps flight average, **fixed_matrix** took more than a second on its slowest frame and missed 221 of 222 fleet deadlines. Its log recorded five new program compilations. Across 11 shared fleet draw ranges, **strips**, **fixed_matrix** and **matrix_rows** averaged 44.36, 44.07 and 44.35 ms. Those small differences need a repeat. All three missed more than 99% of the weighted deadlines.
+
+A separate experiment tried to avoid submitting distant models that the renderer had repeatedly rejected. First we checked 2,570 nonempty predictions without skipping any calls. None contained a draw that survived the original checks. A second flight alternated the change and the original renderer in blocks of eight frames. The 21 qualifying pairs had predictions on at least four frames of each block. The changed blocks issued 793 fewer draws per frame on average. Frame times averaged 42.66 ms with the change and 43.05 ms without it. Each group missed 167 of 168 deadlines. Predictions can still be wrong on untested views. The experiment is excluded from the table because skipping calls changes the draw count used to identify fleet frames.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py paired_levels warm_levels pooled_levels` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py paired_levels warm_levels pooled_levels` for the same mix of 100-draw groups.
+
 ### Does preparing six more programs fix the long frames at Endor?
 
 **warm_levels** repeats [paired_levels](#can-earlier-model-detail-transitions-improve-endor). The original CubeXX started with 474 cached programs at 416×312. We checked all 468 previous entries and the six compiled on the first flight, along with the executable and controller sequence. The first three result columns cover the complete controlled flight. The last five include frames with at least 8,000 draws. Late intervals exceed 1/30 second.
