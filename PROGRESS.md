@@ -6,6 +6,28 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-24
 
+### What do command copies and virtual memory reads cost at Endor?
+
+The **inplace** and **counted** trials use the same reader. It reads a contiguous batch in place when all commands can go to the worker together. It keeps a private copy before a callback or synchronization point and preserves partial commands for the next batch. On both the host and emulated ARM64, each reader matched the reference on command data, ordering and register state in 190,464 synthetic traces.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| inplace | 31.16 | 21.26 | 2,255 / 6,413 | 448 / 450 | 45.21 | 37.07 | 5.50 | 20.45 |
+| counted | 28.98 | 21.56 | 3,026 / 5,795 | 270 / 270 | 45.27 | 34.74 | 8.02 | 21.83 |
+| mapped | 28.52 | 20.19 | 2,949 / 5,674 | 312 / 312 | 45.36 | 34.24 | 7.55 | 21.91 |
+
+**inplace** used over 33.33 ms of game thread CPU time in 373 of 450 fleet frames. The draw phase exceeded that time on 328. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. This run never reached the initial threshold of 65,536 eligible batches. The second run reports input totals every 8,192 reads. The longest unbroken sequence of late frames lasted 19.71 seconds.
+
+**counted** used over 33.33 ms of game thread CPU time in 192 of 270 fleet frames. The draw phase exceeded that time on 147. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. Through the last complete input report, 302,706 of 357,904 incoming spans arrived with a partial command in the buffer. Only 1,656 spans went directly to the renderer, avoiding 1,920,800 of 655,422,048 staging bytes (0.29%). A separate counter recorded 983,041 display lists containing 6,332,731,200 bytes. These lists already bypass this staging buffer. Both counters include loading and stop at different sample boundaries. The longest unbroken sequence of late frames lasted 15.38 seconds.
+
+**mapped** used over 33.33 ms of game thread CPU time in 206 of 312 fleet frames. The draw phase exceeded that time on 141. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. One new graphics program took 642.5 ms to compile. The longest presentation interval was 834.72 ms, including 780.41 ms of submission. That interval had 4,488 draws and falls outside the fleet sample. This test used the original command reader. It inlined the existing virtual memory read helper in nine game modules. Their machine code grew from 1,182,524 to 1,750,404 bytes, an increase of 48%. The host and emulated ARM64 tests each matched 76,800 scalar sequences, 38,400 paired transfers and 1,000,000 address ranges. The longest unbroken sequence of late frames lasted 17.43 seconds.
+
+Across the three flights, **1,030 of 1,032 fleet frames missed 30 fps**. Across those 1,032 fleet frames the game thread used over 33.33 ms of CPU time on 771, including 616 where drawing alone took that long. Fleet encounters varied in duration. Compare the fleet intervals alongside the whole-flight averages. The small fraction of copies saved and the slow five-second windows leave the player build unchanged.
+
+Run `python docs/check_renderer.py` to verify the [timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Run `python docs/check_pacing.py inplace counted mapped` to locate the longest stretches below 30 fps.
+
 ### Does reading graphics commands in groups help Rogue Leader?
 
 Two Endor flights tested separate changes to the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor). All three used 416×312, 468 cached programs, the same controls and the same graphics settings. The first three measurements cover the full flight under control. The last five cover frames with at least 8,000 game draws. Late frames exceeded 1/30 second.
