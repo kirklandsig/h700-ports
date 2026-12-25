@@ -6,6 +6,52 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can faster vertex index scans prevent late frames in Endor?
+
+**The fastest matched fleet result took 42.60 ms per frame with runs_profile.** It improved on 44.36 ms for the original strip loop. Adding the vector scan brought the interval to 43.27 ms. All five builds missed more than 98% of the deadlines at comparable fleet loads.
+
+The game sends commands with 8-bit and 16-bit references to vertex data. The renderer must find the largest index in each active attribute to send enough data. A separate profile of 161 consecutive fleet frames with at least 8,500 draws each pointed to this loop. None of those recording times enter the results.
+
+The program log for **runs_depth** recorded two additional compilations during the run. The other three experiments reported zero. Flight paths, visible objects and effects also varied.
+
+- **runs_depth** groups consecutive commands that use the same vertex format and skips a depth reference only when the next draw replaces it before use.
+- **runs_profile** adds the dense game profile from **fleet_profile** below to **runs_depth**.
+- **vector_scan** reads multiple indices together with ARM NEON instructions. It checks the full vertex declaration before reusing a layout, keeps array requests in order and uses the original scan when the format does not fit.
+- **combined_scan** adds that scan to **runs_profile**.
+
+The host and emulated ARM64 checks each matched 5,305,391 ordered array requests across 786,432 randomized draws. Another 73,063 tests ended a draw immediately before a protected page. The game still checks individual scans during play.
+
+All four flights start with 468 prepared graphics programs, a 416×312 picture and sound. The first three results after each trial name cover the controlled flight. Fleet results use frames with at least 8,000 draws. A frame is late if it takes longer than 1/30 second.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| runs_depth | 29.56 | 20.54 | 2,804 / 5,859 | 341 / 344 | 45.37 | 35.86 | 6.71 | 23.42 |
+| runs_profile | 31.71 | 22.70 | 2,538 / 6,497 | 250 / 251 | 42.80 | 32.57 | 6.11 | 21.54 |
+| vector_scan | 31.04 | 22.54 | 2,604 / 6,367 | 248 / 249 | 44.11 | 34.66 | 6.24 | 22.35 |
+| combined_scan | 29.96 | 22.44 | 2,756 / 5,822 | 307 / 307 | 43.51 | 32.59 | 7.39 | 21.67 |
+
+**runs_depth** used over 33.33 ms of game thread CPU time in 274 of 344 fleet frames. The draw phase exceeded that time on 235. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,231,808 of 30,408,704 visibility checks through the last sample, including loading. The parser processed 32,505,927 draws in 5,096,952 runs and the next draw replaced 22,974,422 of 25,427,968 depth references. The longest unbroken sequence of late frames lasted 16.49 seconds.
+
+**runs_profile** used over 33.33 ms of game thread CPU time in 66 of 251 fleet frames. The draw phase exceeded that time on 39. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,084,659 of 29,622,272 visibility checks through the last sample, including loading. The parser processed 32,505,863 draws in 5,510,943 runs and the next draw replaced 21,662,573 of 24,117,248 depth references. The longest unbroken sequence of late frames lasted 10.88 seconds.
+
+**vector_scan** used over 33.33 ms of game thread CPU time in 187 of 249 fleet frames. The draw phase exceeded that time on 141. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,112,846 of 29,622,272 visibility checks through the last sample, including loading. The vector scan handled 18,276,880 of 26,214,400 array checks through the last report. The original calculation agreed on 72,414 sampled scans. The longest unbroken sequence of late frames lasted 16.14 seconds.
+
+**combined_scan** used over 33.33 ms of game thread CPU time in 74 of 307 fleet frames. The draw phase exceeded that time on 47. Audio gaps totaled 4 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,878,155 of 31,195,136 visibility checks through the last sample, including loading. The parser processed 33,554,432 draws in 5,233,537 runs and the next draw replaced 23,691,244 of 26,214,400 depth references. The vector scan handled 20,059,139 of 28,311,552 array checks through the last report. The original calculation agreed on 79,376 sampled scans. The longest unbroken sequence of late frames lasted 13.90 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 179 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.36 | 34.11 | 33.25 | 7.16 | 99.51% |
+| runs_depth | 44.49 | 35.38 | 34.54 | 6.58 | 98.69% |
+| runs_profile | 42.60 | 32.44 | 31.57 | 6.17 | 99.65% |
+| vector_scan | 43.93 | 34.57 | 33.74 | 6.15 | 99.44% |
+| combined_scan | 43.27 | 32.51 | 31.63 | 7.35 | 100.00% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py runs_depth runs_profile vector_scan combined_scan` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips runs_depth runs_profile vector_scan combined_scan` for the same mix of 100-draw groups.
+
 ### Can compiler profiles keep Endor above 30 fps?
 
 **All four flights averaged over 30 fps. Every one missed more than 97% of the fleet frame deadlines.** The fastest at comparable fleet draw counts, **fleet_profile**, averaged 42.66 ms per frame, down from 44.37 ms for **strips**. A steady 30 fps requires a frame every 33.33 ms.
