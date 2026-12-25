@@ -6,6 +6,43 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can the game send Endor commands to the graphics worker with fewer copies?
+
+**Yes. Both direct paths skipped a copy for about 46% of eligible bytes.** At comparable draw counts, direct commands took 43.84 ms per frame versus 44.24 ms for strips. Grouping those commands took 43.88 ms versus 43.26 ms for the grouped control. These small differences point in opposite directions. The fastest result remains 42.36 ms with profile_batches. Its repeat with more cached programs took 42.68 ms. Both runs reported zero new program compilations and both missed over 96% of the matched fleet deadlines.
+
+All six flights use the same automated controls, sound and 416×312 image on the original RG CubeXX. The busy sample includes frames with at least 8,000 draws.
+
+- **pooled_profile** runs the exact **profile_batches** executable with 495 local graphics programs available at launch. The other flights start with 468.
+- **direct_commands** uses **strips** as its control. If the command bytes are contiguous and the worker can copy them immediately, the game skips one temporary copy. It checks any partial command against the source before continuing. The original copy remains available for callbacks, wrapped buffers and mismatches.
+- **direct_runs** adds the same command grouping used by **command_runs**. A group of draws with the same vertex format can share one size calculation. The graphics worker still receives each draw.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| pooled_profile | 31.35 | 22.05 | 2,429 / 6,313 | 323 / 331 | 43.57 | 33.31 | 7.48 | 24.11 |
+| direct_commands | 30.50 | 22.28 | 2,529 / 6,105 | 243 / 245 | 44.30 | 34.52 | 6.74 | 22.49 |
+| direct_runs | 30.78 | 22.10 | 2,530 / 6,375 | 248 / 252 | 44.10 | 34.58 | 6.87 | 22.64 |
+
+**pooled_profile** used over 33.33 ms of game thread CPU time in 135 of 331 fleet frames. The draw phase exceeded that time on 96. Audio gaps totaled 4 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,322,370 of 30,670,848 visibility checks through the last sample, including loading. The command processor grouped 33,554,438 draws into 5,393,873 runs. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 9.10 seconds.
+
+**direct_commands** used over 33.33 ms of game thread CPU time in 174 of 245 fleet frames. The draw phase exceeded that time on 125. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,523,625 of 29,884,416 visibility checks through the last sample, including loading. Of 639,194,459 eligible input bytes, 46.26% bypassed the temporary command vector. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 15.37 seconds.
+
+**direct_runs** used over 33.33 ms of game thread CPU time in 166 of 252 fleet frames. The draw phase exceeded that time on 128. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,915,364 of 29,360,128 visibility checks through the last sample, including loading. The command processor grouped 31,457,363 draws into 5,224,717 runs. Of 638,649,586 eligible input bytes, 46.93% bypassed the temporary command vector. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 16.92 seconds.
+
+**Fleet frames at similar draw counts.** The six flights shared 11 groups of 100 draws each, with a total weight of 177 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.24 | 34.14 | 33.29 | 7.12 | 99.48% |
+| command_runs | 43.26 | 33.92 | 33.06 | 6.60 | 99.47% |
+| profile_batches | 42.36 | 32.72 | 31.88 | 7.21 | 98.72% |
+| pooled_profile | 42.68 | 32.83 | 32.00 | 7.35 | 96.99% |
+| direct_commands | 43.84 | 34.47 | 33.59 | 6.67 | 98.93% |
+| direct_runs | 43.88 | 34.56 | 33.71 | 6.80 | 98.75% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py pooled_profile direct_commands direct_runs` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips command_runs profile_batches pooled_profile direct_commands direct_runs` for the same mix of 100-draw groups.
+
 ### Can faster line checks or fewer array copies keep Endor at 30 fps?
 
 **All four tests still fell below 30 fps in the fleet battle.** The quickest matched result was 43.94 ms per frame for **line_bounds**. Repeating that executable with the extra program cached took 45.08 ms at similar draw counts. The 30 fps budget is 33.33 ms. The difference between the two flights was larger than the first flight’s advantage over the 44.36 ms control.
