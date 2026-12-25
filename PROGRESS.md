@@ -4,6 +4,31 @@ Dated updates on the work in progress, newest first. Handheld figures are from o
 The CPU targets 1.5 GHz and can slow down under sustained load. We label PC measurements and fixed tests.
 The [games table](README.md#games) lists releases and playable development builds.
 
+## 2026-12-25
+
+### Can faster command copies or fewer screen-size calculations improve Endor?
+
+The two trials start from **strips**. Each changes a different part of frame preparation. The [previous run](#can-simpler-triangle-checks-or-a-smaller-command-queue-improve-endor) missed 226 of 227 fleet frame deadlines.
+
+**cache_lines** aligns long queue writes to 64 bytes and requests upcoming cache lines while copying. The command order test checked 500,000 records with sanitizers on the host and 150,000 under ARM64 emulation. It includes unaligned sources, queue wraparound and waits for completion.
+
+**extent** keeps the running screen bounds but checks the final width and height only when they can affect visibility. Two ARM64 test suites of 1,018,000 inputs each agreed with the original decisions, including which inputs needed the fallback.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| cache_lines | 28.69 | 21.53 | 3,125 / 5,672 | 273 / 276 | 45.03 | 36.35 | 6.06 | 23.06 |
+| extent | 30.59 | 21.65 | 2,627 / 6,124 | 290 / 292 | 44.48 | 34.85 | 6.30 | 22.31 |
+
+**cache_lines** used over 33.33 ms of game thread CPU time in 261 of 276 fleet frames. The draw phase exceeded that time on 245. Audio gaps totaled 5 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,601,279 of 30,670,848 visibility checks through the last sample, including loading. The aligned copy handled 888,878 of 2,490,368 entries, moving 7,008,888,583 bytes through that path. The longest unbroken sequence of late frames lasted 17.44 seconds.
+
+**extent** used over 33.33 ms of game thread CPU time in 231 of 292 fleet frames. The draw phase exceeded that time on 184. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,109,890 of 29,360,128 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 23.97 seconds.
+
+Across the two flights, **563 of 568 fleet frames missed 30 fps**. Across those 568 fleet frames the game thread used over 33.33 ms of CPU time on 492, including 429 where drawing alone took that long. The **extent** run averaged 30.59 fps over the flight but missed 290 of 292 fleet deadlines. Its mean fleet frame took 44.48 ms, close to the earlier 44.37 ms with **strips**. Fleet encounters varied in length. Both tests are development builds.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py strips cache_lines extent` to locate the longest stretches below 30 fps.
+
 ## 2026-12-24
 
 ### Can simpler triangle checks or a smaller command queue improve Endor?
