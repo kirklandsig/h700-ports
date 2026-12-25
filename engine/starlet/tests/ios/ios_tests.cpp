@@ -633,8 +633,8 @@ void multiple_remotes(int count, bool late) {
         }
         check(y == final_y && z == final_z, "tilt reached target and level");
     };
-    tilt_to(100, 10, 90, 52);
-    tilt_to(-100, 20, -90, 52);
+    tilt_to(100, 10, -90, 52);
+    tilt_to(-100, 20, 90, 52);
     tilt_to(0, 10, 0, 104);
     host.pads[0].buttons = ios::remote::kA;
     check_buttons(stack, ios::remote::kA);
