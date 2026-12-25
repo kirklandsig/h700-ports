@@ -6,6 +6,48 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can fewer command calculations keep Endor above 30 fps?
+
+Each test uses [strips](#how-much-time-do-position-loads-and-visibility-tests-take-at-endor) at 416×312 with the same 468 cached programs and audio. The first three columns after the name cover the controlled flight. The remaining columns cover fleet frames with at least 8,000 draws. A deadline is 1/30 second. We include stalls and keep separate flights apart.
+
+- **array_writes** combines six writes into three when setting a vertex array. We compared 94,080 cases against the original, including writes near the end of the command buffer.
+- **command_runs** calculates the vertex stride once for a sequence of draws in the same format. The parser matched the original on 173,056 traces.
+- **active_inputs** counts active transform inputs with a bit count. We compared 393,216 cases on both the host and emulated ARM64.
+- **command_mix** uses all three changes together with the [two matrix experiments](#how-much-do-shader-preparation-and-position-transforms-affect-the-endor-fleet).
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| array_writes | 30.15 | 21.52 | 2,740 / 6,180 | 287 / 288 | 44.11 | 35.59 | 5.11 | 21.78 |
+| command_runs | 29.54 | 18.89 | 2,795 / 5,782 | 220 / 221 | 43.37 | 33.94 | 6.59 | 22.52 |
+| active_inputs | 30.39 | 21.10 | 2,696 / 6,275 | 359 / 363 | 44.50 | 35.49 | 6.12 | 21.37 |
+| command_mix | 30.11 | 21.92 | 2,640 / 5,963 | 289 / 291 | 44.92 | 34.25 | 7.76 | 21.60 |
+
+**array_writes** used over 33.33 ms of game thread CPU time in 242 of 288 fleet frames. The draw phase exceeded that time on 194. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,373,701 of 29,622,272 visibility checks through the last sample, including loading. The combined stores ran on 2,097,152 of 2,786,145 calls. The longest unbroken sequence of late frames lasted 17.25 seconds.
+
+**command_runs** used over 33.33 ms of game thread CPU time in 140 of 221 fleet frames. The draw phase exceeded that time on 97. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,194,006 of 29,360,128 visibility checks through the last sample, including loading. The parser processed 31,457,708 draws in 5,291,205 runs. Of those runs, 4,265,929 contained only one draw. The longest unbroken sequence of late frames lasted 15.71 seconds.
+
+**active_inputs** used over 33.33 ms of game thread CPU time in 300 of 363 fleet frames. The draw phase exceeded that time on 241. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,812,634 of 30,146,560 visibility checks through the last sample, including loading. The direct input count applied to 786,432 of 789,636 calls. The longest unbroken sequence of late frames lasted 15.12 seconds.
+
+**command_mix** used over 33.33 ms of game thread CPU time in 175 of 291 fleet frames. The draw phase exceeded that time on 114. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,343,319 of 29,622,272 visibility checks through the last sample, including loading. The combined stores ran on 2,097,152 of 2,783,136 calls. The parser processed 32,505,856 draws in 5,405,342 runs. Of those runs, 4,336,837 contained only one draw. The direct input count applied to 786,432 of 789,630 calls. The longest unbroken sequence of late frames lasted 12.45 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 190 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.24 | 34.19 | 33.34 | 7.11 | 99.53% |
+| array_writes | 43.86 | 35.26 | 34.41 | 5.35 | 99.87% |
+| command_runs | 43.29 | 33.98 | 33.11 | 6.59 | 99.52% |
+| active_inputs | 43.66 | 34.94 | 34.07 | 6.24 | 98.36% |
+| command_mix | 44.34 | 34.04 | 33.16 | 7.60 | 98.98% |
+
+Every change still missed more than 90% of the weighted fleet deadlines. **active_inputs** averaged 30.39 fps across the flight, but 359 of its 363 fleet frames were late. **command_runs** had a 651.6 ms shader compilation during the test. These are development results. The player settings are unchanged.
+
+A separate diagnostic timed one in eleven waits for the graphics command queue to empty. We kept the largest sampled transfer of at least 64 KiB per fleet frame, giving 28 samples. The game thread spent 14.75 ms on average before processing began on the graphics worker, 22.50 ms until the wait started, 6.61 ms waiting and 1.78 ms after it, for a total of 45.64 ms. The worker was active for 26.85 ms over a 29.08 ms span that overlapped the game thread.
+
+The game submitted an average of 1,736.65 KiB per sampled transfer. When the wait started, 607.14 KiB remained to be processed. Only 0.83 KiB had yet to be made available to the worker. Processing continued for 6.58 ms of the 6.61 ms wait. Sending the final bytes sooner would leave most of the work in place. The diagnostic is excluded from the timing tables.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py array_writes command_runs active_inputs command_mix` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips array_writes command_runs active_inputs command_mix` for the same mix of 100-draw groups.
+
 ### How much do shader preparation and position transforms affect the Endor fleet?
 
 All three trials run at 416×312 on the RG CubeXX. The first three columns after the name cover the controlled flight. The last five cover fleet frames with at least 8,000 draws. Late intervals exceed 1/30 second.
