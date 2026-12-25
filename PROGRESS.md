@@ -6,6 +6,38 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can smaller vertex arrays keep the Endor fleet fight at 30 fps?
+
+**Smaller arrays reduced the time spent submitting graphics commands. The fleet still dropped below 30 fps.** At similar draw counts, **index_growth** used 19.03 ms of submission CPU time per frame against 21.53 ms for the control. The game spent more time waiting for the graphics bridge. The frame interval changed from 42.61 to 42.41 ms, and 99.61% of the matched frames missed the deadline in the new run. These stages overlap, so their durations cannot be added together.
+
+Both runs used the same original RG CubeXX, 416×312 picture, sound and 468 prepared graphics programs as **profile_batches**. The visibility rules and the vertex data used by each draw stayed the same.
+
+- **index_range** trims excess space after the last possible index when a whole index range already fits.
+- **index_growth** also uses smaller growth steps for partially filled arrays.
+
+Request counts include loading. The byte totals compare the two capacity rules for the requests observed in each run. Cached data can be reused, so a reduction in requested space does not translate directly into a reduction in copied bytes.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| index_range | 30.55 | 18.24 | 2,624 / 6,205 | 296 / 301 | 43.94 | 33.37 | 6.45 | 22.47 |
+| index_growth | 30.60 | 21.94 | 2,476 / 6,081 | 295 / 296 | 42.52 | 32.25 | 6.65 | 20.09 |
+
+**index_range** used over 33.33 ms of game thread CPU time in 123 of 301 fleet frames. The draw phase exceeded that time on 93. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,828,021 of 29,097,984 visibility checks through the last sample, including loading. Across 3,702,784 requests through the last sample, 249,441 had a tighter bound. Requested capacity decreased from 8,494,298,368 to 8,400,802,880 bytes (1.10%). The worst frame took 1,124.27 ms at 7,299 draws. The graphics log reported one 883.3 ms program compilation during the stall. The full flight includes that frame. It fell below the 8,000-draw fleet threshold. The last cache report recorded 1 additional program compilation. The longest unbroken sequence of late frames lasted 13.70 seconds.
+
+**index_growth** used over 33.33 ms of game thread CPU time in 75 of 296 fleet frames. The draw phase exceeded that time on 42. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 23,045,746 of 31,457,280 visibility checks through the last sample, including loading. Across 4,194,304 requests through the last sample, 883,764 had a tighter bound. Requested capacity decreased from 9,475,116,032 to 8,246,139,392 bytes (12.97%). The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 11.72 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 247 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 42.61 | 32.87 | 32.03 | 7.07 | 1.48 | 21.53 | 98.73% |
+| index_range | 44.05 | 33.39 | 32.52 | 6.47 | 3.07 | 21.46 | 98.40% |
+| index_growth | 42.41 | 32.20 | 31.31 | 6.60 | 2.41 | 19.03 | 99.61% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py index_range index_growth` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages profile_batches index_range index_growth` for the same mix of 100-draw groups.
+
 ### How much do buffer reuse and link-time optimization help in the Endor fleet fight?
 
 **All three builds averaged over 30 fps across the flight. Each missed at least 97% of the 33.33 ms deadlines in the matched fleet fight.** Full link-time optimization (LTO) took 42.28 ms per frame against 42.53 ms for the control. ThinLTO took 42.56 ms. These small differences in single flights give little evidence of a speedup. Retaining separate buffers took 44.50 ms, the slowest result.

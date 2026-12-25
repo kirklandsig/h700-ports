@@ -21,6 +21,31 @@ class EndorTests(unittest.TestCase):
         self.assertEqual(a["late_pct"], 75)
         self.assertEqual(b["late_pct"], 50)
 
+    def test_optional_stage_times(self):
+        groups = {("a", "flight"): [[0, 25, 65, 100]]}
+        rows = [
+            ["a", 1, 1, 8000, 25, 20, 15, 1, 2, 6, 3],
+            ["a", 1, 2, 8099, 40, 21, 16, 3, 0, 10, 5],
+            ["a", 1, 3, 8100, 35, 22, 10, 8, 3, 12, 6],
+        ]
+        a = collect(groups, rows, ["a"], stages=True)["a"]
+        self.assertEqual(a[0], (25, 8000, 20, 15, 2, 1, 6, 3))
+        samples = {"a": a, "b": [a[0], a[2]]}
+        result = shared(samples, stages=True)["a"]
+        self.assertEqual(result["weight"], 2)
+        self.assertAlmostEqual(result["gx_wait_ms"] * 1e6, 5)
+        self.assertAlmostEqual(result["submit_wall_ms"] * 1e6, 10)
+        self.assertAlmostEqual(result["submit_cpu_ms"] * 1e6, 5)
+        plain = shared({k: [r[:5] for r in v] for k, v in samples.items()})["a"]
+        self.assertEqual({k: result[k] for k in plain}, plain)
+        self.assertNotIn("gx_wait_ms", plain)
+
+    def test_reject_mixed_stage_fields(self):
+        full = (25, 8000, 20, 15, 2, 1, 6, 3)
+        for stages in (True, False):
+            with self.assertRaises(ValueError):
+                shared({"a": [full], "b": [full[:5]]}, stages=stages)
+
     def test_deadline(self):
         result = shared({"a": [(33333333, 8000, 0, 0, 0)], "b": [(33333334, 8000, 0, 0, 0)]})
         self.assertEqual(result["a"]["late_pct"], 0)
