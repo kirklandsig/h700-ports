@@ -6,6 +6,41 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### How much do buffer reuse and link-time optimization help in the Endor fleet fight?
+
+**All three builds averaged over 30 fps across the flight. Each missed at least 97% of the 33.33 ms deadlines in the matched fleet fight.** Full link-time optimization (LTO) took 42.28 ms per frame against 42.53 ms for the control. ThinLTO took 42.56 ms. These small differences in single flights give little evidence of a speedup. Retaining separate buffers took 44.50 ms, the slowest result.
+
+The three trials use **profile_batches** as the control. Each flew the same route once on the original RG CubeXX with a 416×312 picture, sound and 468 graphics programs prepared at launch. The bridge, scene detail and depth settings stayed fixed.
+
+- **keep_planes** retains the completed vertex and attribute buffers separately. When the same texture needs an update, the renderer can compare against those buffers without copying the data into a second set.
+- **batch_thin_lto** uses ThinLTO to optimize calls across 13 game modules using the existing fleet profile.
+- **batch_full_lto** gives the compiler all 13 modules together. Both builds preserve all 1,098 externally callable functions in those modules.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| keep_planes | 30.33 | 20.84 | 2,650 / 6,006 | 360 / 361 | 44.60 | 33.80 | 7.80 | 25.12 |
+| batch_thin_lto | 31.87 | 22.99 | 2,355 / 6,527 | 226 / 231 | 42.47 | 32.79 | 6.75 | 22.94 |
+| batch_full_lto | 31.13 | 22.24 | 2,486 / 6,198 | 329 / 336 | 42.62 | 33.49 | 6.68 | 22.62 |
+
+**keep_planes** used over 33.33 ms of game thread CPU time in 171 of 361 fleet frames. The draw phase exceeded that time on 139. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,673,653 of 30,932,992 visibility checks through the last sample, including loading. The renderer kept 7,825 vertex buffers and 7,089 attribute buffers for reuse through the last reports. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 17.03 seconds.
+
+**batch_thin_lto** used over 33.33 ms of game thread CPU time in 81 of 231 fleet frames. The draw phase exceeded that time on 44. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,361,120 of 29,884,416 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 11.60 seconds.
+
+**batch_full_lto** used over 33.33 ms of game thread CPU time in 152 of 336 fleet frames. The draw phase exceeded that time on 100. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,722,363 of 31,195,136 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 14.81 seconds.
+
+**Fleet frames at similar draw counts.** The four flights shared 12 groups of 100 draws each, with a total weight of 213 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 42.53 | 32.71 | 31.88 | 7.16 | 98.83% |
+| keep_planes | 44.50 | 33.39 | 32.52 | 7.81 | 99.70% |
+| batch_thin_lto | 42.56 | 32.81 | 31.95 | 6.76 | 97.87% |
+| batch_full_lto | 42.28 | 33.26 | 32.40 | 6.60 | 98.39% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py keep_planes batch_thin_lto batch_full_lto` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py profile_batches keep_planes batch_thin_lto batch_full_lto` for the same mix of 100-draw groups.
+
 ### Do faster visibility checks keep the Endor fleet battle at 30 fps?
 
 **All four trials missed the 33.33 ms deadline on more than 99% of heavy fleet frames.** Reusing the position layout came closest at 44.17 ms per frame under comparable draw counts. The control took 44.31 ms. A single flight per build cannot establish a gain that small. Deferring the triangle facing test raised the time waiting for the graphics command queue from 7.16 to 8.77 ms and the frame interval to 46.63 ms.
