@@ -6,6 +6,46 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can we avoid updating depth data for every draw in Endor?
+
+All four trials start from [strips](#how-much-time-do-position-loads-and-visibility-tests-take-at-endor) at 416×312 with the same 468 cached programs and audio. The first three results after each label cover the controlled flight. The others cover fleet frames with at least 8,000 draws. Late frames took more than 1/30 second.
+
+- **depth_last** checks the next command in the same buffer. When a complete draw in the same format will replace the current depth reference before it can be read, only the last write matters. Tests covered 1,314,816 headers and 25,000 command sequences per architecture.
+- **draw_projection** lets visibility checks use the projection and position layout captured for depth on the same draw. It compares samples with independent calculations on the handheld.
+- **one_matrix** stores one matrix for all three reference vertices on draws with no matrix index. Both the host and emulated ARM64 tests checked 131,072 cases.
+- **depth_mix** combines all three changes and uses the original calculation whenever the reference for the current draw was skipped.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| depth_last | 30.88 | 22.88 | 2,445 / 6,134 | 220 / 224 | 43.29 | 34.78 | 5.44 | 23.03 |
+| draw_projection | 30.78 | 20.25 | 2,513 / 6,055 | 389 / 391 | 45.83 | 36.71 | 5.71 | 22.64 |
+| one_matrix | 30.56 | 21.82 | 2,611 / 6,193 | 240 / 241 | 43.98 | 34.69 | 6.28 | 22.05 |
+| depth_mix | 31.44 | 22.68 | 2,502 / 6,443 | 224 / 226 | 43.60 | 34.47 | 6.42 | 23.34 |
+
+**depth_last** used over 33.33 ms of game thread CPU time in 184 of 224 fleet frames. The draw phase exceeded that time on 139. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,617,284 of 28,835,840 visibility checks through the last sample, including loading. A following draw replaced 21,235,001 of 23,592,960 depth references. The longest unbroken sequence of late frames lasted 9.48 seconds.
+
+**draw_projection** used over 33.33 ms of game thread CPU time in 314 of 391 fleet frames. The draw phase exceeded that time on 270. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,126,352 of 29,360,128 visibility checks through the last sample, including loading. The renderer read 24,436,047 fresh projections across 25,952,256 checks. All 48,748 comparisons agreed. The longest unbroken sequence of late frames lasted 17.69 seconds.
+
+**one_matrix** used over 33.33 ms of game thread CPU time in 191 of 241 fleet frames. The draw phase exceeded that time on 141. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,481,282 of 28,835,840 visibility checks through the last sample, including loading. One matrix covered all three vertices on 23,386,733 of 23,592,960 references. The longest unbroken sequence of late frames lasted 21.51 seconds.
+
+**depth_mix** used over 33.33 ms of game thread CPU time in 166 of 226 fleet frames. The draw phase exceeded that time on 126. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,341,948 of 28,835,840 visibility checks through the last sample, including loading. A following draw replaced 20,931,762 of 23,330,816 depth references. The renderer read 2,401,264 fresh projections across 24,903,680 checks. All 5,711 comparisons agreed. One matrix covered all three vertices on 2,332,708 of 2,359,296 references. The longest unbroken sequence of late frames lasted 16.08 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 180 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.31 | 34.16 | 33.30 | 7.13 | 99.51% |
+| depth_last | 43.09 | 34.67 | 33.83 | 5.41 | 97.91% |
+| draw_projection | 45.24 | 36.10 | 35.25 | 5.81 | 99.51% |
+| one_matrix | 43.75 | 34.68 | 33.82 | 6.27 | 99.48% |
+| depth_mix | 43.59 | 34.47 | 33.65 | 6.47 | 99.37% |
+
+At comparable draw counts **depth_last** cut average queue wait by 1.72 ms. Game CPU time went up by 0.51 ms, leaving a 1.22 ms improvement per frame in this comparison. The fleet still needed 43.09 ms per frame on average, about 10 ms over budget. Every variant missed more than 97% of the weighted deadlines.
+
+**depth_mix** reached 31.44 fps across the flight. It missed 224 of 226 fleet deadlines and reported three audio gaps. The changes remain experimental. Player settings are unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py depth_last draw_projection one_matrix depth_mix` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips depth_last draw_projection one_matrix depth_mix` for the same mix of 100-draw groups.
+
 ### Can fewer command calculations keep Endor above 30 fps?
 
 Each test uses [strips](#how-much-time-do-position-loads-and-visibility-tests-take-at-endor) at 416×312 with the same 468 cached programs and audio. The first three columns after the name cover the controlled flight. The remaining columns cover fleet frames with at least 8,000 draws. A deadline is 1/30 second. We include stalls and keep separate flights apart.
