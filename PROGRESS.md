@@ -6,6 +6,37 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### What happens when Endor uses command batches with profile feedback?
+
+**Command batches made little difference to the time between fleet frames.** With comparable draw counts, the two experimental flights took 42.54 and 43.07 ms per frame. The earlier **both_profiles** flight took 42.69 ms. The small difference between 42.54 and 42.69 ms needs a repeat. All three missed over 98% of their fleet deadlines. The **bridge_depth** run had the lowest game thread CPU cost of the four, but spent 8.23 ms waiting for the graphics queue.
+
+Both RG CubeXX flights used the same fleet-trained game code, grouped compatible commands, a profile-trained graphics bridge and 468 prepared graphics programs. They kept the 416×312 picture and sound. Neither flight compiled another graphics program.
+
+- **profile_batches** also uses the profile-trained command processor and keeps the full depth calculation.
+- **bridge_depth** uses the regular command processor with the **depth_last** optimization. That change affects both compiler feedback and depth work, so the comparison cannot separate their contributions.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 31.42 | 22.70 | 2,558 / 6,445 | 351 / 357 | 42.86 | 33.09 | 7.08 | 22.55 |
+| bridge_depth | 30.92 | 23.10 | 2,413 / 6,067 | 222 / 222 | 43.09 | 32.32 | 8.21 | 23.16 |
+
+**profile_batches** used over 33.33 ms of game thread CPU time in 144 of 357 fleet frames. The draw phase exceeded that time on 102. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,391,328 of 30,932,992 visibility checks through the last sample, including loading. The parser processed 33,554,436 draws in 5,479,168 runs through the last sample. The longest unbroken sequence of late frames lasted 9.59 seconds.
+
+**bridge_depth** used over 33.33 ms of game thread CPU time in 51 of 222 fleet frames. The draw phase exceeded that time on 22. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,962,415 of 29,360,128 visibility checks through the last sample, including loading. The parser processed 31,457,284 draws in 5,342,895 runs through the last sample. The next draw replaced 21,681,306 of 24,117,248 depth references. The longest unbroken sequence of late frames lasted 14.15 seconds.
+
+**Fleet frames at similar draw counts.** The four flights shared 11 groups of 100 draws each, with a total weight of 197 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.35 | 34.20 | 33.34 | 7.14 | 99.54% |
+| both_profiles | 42.69 | 33.12 | 32.28 | 6.54 | 98.65% |
+| profile_batches | 42.54 | 32.79 | 31.95 | 7.27 | 98.82% |
+| bridge_depth | 43.07 | 32.33 | 31.46 | 8.23 | 100.00% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py profile_batches bridge_depth` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips both_profiles profile_batches bridge_depth` for the same mix of 100-draw groups.
+
 ### Can graphics profiling or precomputed indices save enough time in Endor?
 
 **The fastest combination still missed 98.77% of deadlines in comparable fleet traffic.** Training both the game and graphics code brought the matched interval from 44.32 to 42.67 ms. Adding precomputed indices to that build reduced game CPU time by 1.25 ms, but the wait for the graphics queue grew by 0.95 ms and the interval rose to 42.99 ms. The fleet still needs another 9.34 ms per frame even in the fastest trial.
