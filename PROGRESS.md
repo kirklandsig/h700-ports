@@ -6,6 +6,46 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Do faster visibility checks keep the Endor fleet battle at 30 fps?
+
+**All four trials missed the 33.33 ms deadline on more than 99% of heavy fleet frames.** Reusing the position layout came closest at 44.17 ms per frame under comparable draw counts. The control took 44.31 ms. A single flight per build cannot establish a gain that small. Deferring the triangle facing test raised the time waiting for the graphics command queue from 7.16 to 8.77 ms and the frame interval to 46.63 ms.
+
+All four builds start from **strips**. Each changes one part of the visibility check. The original RG CubeXX used the same controls, sound, 416×312 picture and 468 startup programs on all five flights. Each row represents one run.
+
+- **project_once** shares one division between the horizontal and vertical coordinates of a projected point.
+- **position_layout** reuses the position format for consecutive draw commands in the same call.
+- **later_faces** postpones the triangle facing test while a strip is still small enough to skip. If the strip grows, the game checks the saved triangles.
+- **later_size** tracks the same bounds and waits until the size can affect the result before calculating the width and height.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| project_once | 29.90 | 20.67 | 2,519 / 5,968 | 316 / 317 | 45.33 | 34.39 | 7.49 | 23.20 |
+| position_layout | 30.51 | 21.11 | 2,590 / 6,245 | 308 / 309 | 44.52 | 34.76 | 7.02 | 22.44 |
+| later_faces | 29.80 | 19.99 | 2,545 / 5,920 | 304 / 305 | 46.76 | 34.78 | 8.79 | 21.47 |
+| later_size | 30.46 | 21.81 | 2,713 / 6,318 | 341 / 342 | 44.91 | 35.21 | 7.19 | 22.17 |
+
+**project_once** used over 33.33 ms of game thread CPU time in 218 of 317 fleet frames. The draw phase exceeded that time on 167. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,055,149 of 29,097,984 visibility checks through the last sample, including loading. The new path handled 50,318,998 of 50,331,648 eligible cases through the last report. All 25,593 comparisons matched. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 16.39 seconds.
+
+**position_layout** used over 33.33 ms of game thread CPU time in 241 of 309 fleet frames. The draw phase exceeded that time on 186. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,040,810 of 29,360,128 visibility checks through the last sample, including loading. The new path handled 21,726,141 of 24,117,248 eligible cases through the last report. All 43,455 comparisons matched. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 18.14 seconds.
+
+**later_faces** used over 33.33 ms of game thread CPU time in 206 of 305 fleet frames. The draw phase exceeded that time on 166. Audio gaps totaled 5 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,111,773 of 29,097,984 visibility checks through the last sample, including loading. The loop deferred 36,278,722 groups of face tests and revisited 2,741,345 of them. The last cache report recorded 1 additional program compilation. The longest unbroken sequence of late frames lasted 20.87 seconds.
+
+**later_size** used over 33.33 ms of game thread CPU time in 256 of 342 fleet frames. The draw phase exceeded that time on 194. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,273,585 of 30,670,848 visibility checks through the last sample, including loading. The loop delayed the final size calculation on 13,643,773 of 53,477,376 groups. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 14.88 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 195 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.31 | 34.12 | 33.27 | 7.16 | 99.56% |
+| project_once | 44.85 | 34.31 | 33.47 | 7.26 | 99.49% |
+| position_layout | 44.17 | 34.88 | 34.02 | 6.78 | 99.57% |
+| later_faces | 46.63 | 34.78 | 33.92 | 8.77 | 99.63% |
+| later_size | 44.44 | 34.71 | 33.85 | 7.39 | 99.50% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py project_once position_layout later_faces later_size` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips project_once position_layout later_faces later_size` for the same mix of 100-draw groups.
+
 ### Do faster virtual memory accesses help Rogue Leader at Endor?
 
 **Both trials used less game thread CPU time, but the fleet still missed almost every 30 fps deadline.** At similar draw counts, page_all reduced game thread CPU time from 38.02 to 34.81 ms. Its wait for the graphics queue grew from 4.29 to 6.27 ms. Time between frames fell by 0.60 ms for page_all and 0.20 ms for page_most. Each result comes from one flight. The fastest matched interval was 43.94 ms, still 10.61 ms above budget.
