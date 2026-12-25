@@ -6,6 +6,50 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can faster line checks or fewer array copies keep Endor at 30 fps?
+
+**All four tests still fell below 30 fps in the fleet battle.** The quickest matched result was 43.94 ms per frame for **line_bounds**. Repeating that executable with the extra program cached took 45.08 ms at similar draw counts. The 30 fps budget is 33.33 ms. The difference between the two flights was larger than the first flight’s advantage over the 44.36 ms control.
+
+The **inside_lane** flight averaged 30.52 fps but missed all 252 measured fleet deadlines. The **array_slot** test skipped 53.76% of eligible copy bytes and took 44.73 ms per matched frame. Four graphics programs compiled during that flight, including one that took 1.04 seconds. The **warm_bounds** repeat had no new compilations and still missed all 327 fleet deadlines. Its game thread alone used 35.01 ms of CPU time per matched frame. These results leave the player build unchanged.
+
+The **strips** control and the first three tests use 468 cached graphics programs on the original RG CubeXX. The repeat starts with 469. All flights use the same 416×312 picture, audio and gamepad routine.
+
+- **line_bounds** specializes the screen test for expanded lines and points. It keeps the original projection, margin and fallback.
+- **inside_lane** also stops testing when a projected point is safely inside every edge.
+- **array_slot** uses the original visibility path. It compares large vertex arrays with the existing bytes in the current CPU staging buffer before copying. Only a full match permits reuse.
+- **warm_bounds** repeats the **line_bounds** executable with its one new graphics program already available.
+
+A separate timing run sampled around one in sixteen copies. During groups dominated by frames with 8,000 or more draws, vertex arrays larger than 1,024 bytes accounted for **37.34% of sampled buffer transfer time**. That measurement includes timing overhead. This diagnostic flight is excluded from the scores.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| line_bounds | 29.73 | 21.90 | 2,744 / 5,824 | 237 / 239 | 43.98 | 34.12 | 7.00 | 21.61 |
+| inside_lane | 30.52 | 21.80 | 2,575 / 6,098 | 252 / 252 | 44.72 | 34.67 | 6.60 | 22.47 |
+| array_slot | 28.84 | 16.28 | 2,823 / 5,750 | 307 / 308 | 45.17 | 34.94 | 6.67 | 21.97 |
+| warm_bounds | 29.51 | 20.92 | 2,709 / 5,886 | 327 / 327 | 45.36 | 35.29 | 6.90 | 21.89 |
+
+**line_bounds** used over 33.33 ms of game thread CPU time in 158 of 239 fleet frames. The draw phase exceeded that time on 113. Audio gaps totaled 5 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,234,122 of 30,408,704 visibility checks through the last sample, including loading. The specialized check ran 5,373,952 times. All 10,752 reference comparisons agreed. The last cache report recorded 1 additional program compilations. The longest unbroken sequence of late frames lasted 12.32 seconds.
+
+**inside_lane** used over 33.33 ms of game thread CPU time in 181 of 252 fleet frames. The draw phase exceeded that time on 127. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,321,092 of 29,622,272 visibility checks through the last sample, including loading. The specialized check ran 5,505,024 times. All 11,008 reference comparisons agreed. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 14.15 seconds.
+
+**array_slot** used over 33.33 ms of game thread CPU time in 233 of 308 fleet frames. The draw phase exceeded that time on 180. Audio gaps totaled 4 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,460,461 of 30,408,704 visibility checks through the last sample, including loading. The staging check found 327,935 exact matches among 557,056 eligible arrays. It skipped 53.76% of eligible bytes. The last cache report recorded 4 additional program compilations. The longest unbroken sequence of late frames lasted 21.20 seconds.
+
+**warm_bounds** used over 33.33 ms of game thread CPU time in 254 of 327 fleet frames. The draw phase exceeded that time on 210. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,783,799 of 29,884,416 visibility checks through the last sample, including loading. The specialized check ran 5,373,952 times. All 10,752 reference comparisons agreed. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 20.70 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 172 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.36 | 34.10 | 33.25 | 7.16 | 99.55% |
+| line_bounds | 43.94 | 34.11 | 33.24 | 7.00 | 99.01% |
+| inside_lane | 44.51 | 34.64 | 33.79 | 6.59 | 100.00% |
+| array_slot | 44.73 | 34.75 | 33.88 | 6.51 | 99.54% |
+| warm_bounds | 45.08 | 35.01 | 34.15 | 6.94 | 100.00% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py line_bounds inside_lane array_slot warm_bounds` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips line_bounds inside_lane array_slot warm_bounds` for the same mix of 100-draw groups.
+
 ### What happens when Endor uses command batches with profile feedback?
 
 **Command batches made little difference to the time between fleet frames.** With comparable draw counts, the two experimental flights took 42.54 and 43.07 ms per frame. The earlier **both_profiles** flight took 42.69 ms. The small difference between 42.54 and 42.69 ms needs a repeat. All three missed over 98% of their fleet deadlines. The **bridge_depth** run had the lowest game thread CPU cost of the four, but spent 8.23 ms waiting for the graphics queue.
