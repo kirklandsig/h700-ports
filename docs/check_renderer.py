@@ -126,7 +126,7 @@ def check_threads(groups):
     rows = iter(read("endor-threads.csv",
                      "run segment interval draws game_wall_ns game_cpu_ns draw_cpu_ns "
                      "gx_wait_ns fifo_wait_ns submit_wall_ns submit_cpu_ns"))
-    for run in ("timed", "combined", "planes", "queue", "scan", "registers", "inplace", "counted", "mapped", "strips", "compact", "cache_lines", "extent", "snapshots", "list_state", "combined_lists", "terminal", "inline_read", "triple_load", "retain_upload", "place_functions", "region_reads", "extra_programs", "level_control", "paired_levels", "warm_levels", "pooled_levels", "fixed_matrix", "matrix_rows", "array_writes", "command_runs", "active_inputs", "command_mix", "depth_last", "draw_projection", "one_matrix", "depth_mix"):
+    for run in ("timed", "combined", "planes", "queue", "scan", "registers", "inplace", "counted", "mapped", "strips", "compact", "cache_lines", "extent", "snapshots", "list_state", "combined_lists", "terminal", "inline_read", "triple_load", "retain_upload", "place_functions", "region_reads", "extra_programs", "level_control", "paired_levels", "warm_levels", "pooled_levels", "fixed_matrix", "matrix_rows", "array_writes", "command_runs", "active_inputs", "command_mix", "depth_last", "draw_projection", "one_matrix", "depth_mix", "warm_commands", "save_all", "save_most"):
         samples = {}
         lows = []
         for segment, stamps in enumerate(groups[run, "flight"], 1):

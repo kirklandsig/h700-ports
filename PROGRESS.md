@@ -6,6 +6,42 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Does preparing more graphics programs prevent long frames in Endor?
+
+**warm_commands** repeats [command_runs](#can-fewer-command-calculations-keep-endor-above-30-fps) with the same executable, controls, sound and 416×312 image. The only input change was a local cache of 494 graphics programs instead of 468, built from 51 compatible flights. These programs are specific to the test environment.
+
+The original flight encountered a 651.6 ms compilation. The replay reported no new compilations and no omitted draws at the final program check. The longest frame fell from 848.78 to 224.84 ms in this pair of runs. The replay still missed 285 of 287 fleet deadlines and had two audio gaps. A warm cache can help with compilation stalls. It cannot guarantee 30 fps in combat.
+
+Two separate tests use the standard 468 programs and start from [strips](#how-much-time-do-position-loads-and-visibility-tests-take-at-endor). We rebuilt 13 busy game modules and verified byte-identical controls. **save_all** and **save_most** ask Clang to preserve more ARM registers in private functions for memory reads and writes. This reduced code size across those modules from 1,716,744 bytes to 1,584,228 and 1,596,864 bytes respectively. Both passed comparisons with the original memory handlers on the host and under ARM64 emulation.
+
+The first three results cover the controlled flight. The others include only fleet frames with at least 8,000 draws. Late frames took longer than 1/30 second.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| warm_commands | 29.92 | 21.48 | 2,640 / 5,902 | 285 / 287 | 45.13 | 34.76 | 6.90 | 22.24 |
+| save_all | 28.12 | 19.11 | 3,221 / 5,640 | 247 / 248 | 44.91 | 38.01 | 4.37 | 21.40 |
+| save_most | 29.48 | 21.79 | 2,765 / 5,761 | 301 / 301 | 44.48 | 35.39 | 6.25 | 21.52 |
+
+**warm_commands** used over 33.33 ms of game thread CPU time in 212 of 287 fleet frames. The draw phase exceeded that time on 158. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,412,964 of 30,670,848 visibility checks through the last sample, including loading. The parser processed 33,554,453 draws in 5,321,938 runs. Of those runs, 4,242,010 contained only one draw. The longest unbroken sequence of late frames lasted 16.02 seconds.
+
+**save_all** used over 33.33 ms of game thread CPU time in 245 of 248 fleet frames. The draw phase exceeded that time on 244. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,601,419 of 30,670,848 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 21.18 seconds.
+
+**save_most** used over 33.33 ms of game thread CPU time in 238 of 301 fleet frames. The draw phase exceeded that time on 192. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,896,346 of 30,146,560 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 32.59 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 186 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.24 | 34.18 | 33.33 | 7.12 | 99.55% |
+| command_runs | 43.30 | 33.96 | 33.10 | 6.60 | 99.54% |
+| warm_commands | 44.66 | 34.48 | 33.62 | 6.89 | 98.92% |
+| save_all | 44.74 | 38.06 | 37.18 | 4.24 | 99.51% |
+| save_most | 44.08 | 35.02 | 34.20 | 6.35 | 100.00% |
+
+Both smaller builds used more game CPU time at similar draw counts. All five flights missed over 97% of weighted fleet deadlines. The player build and its settings are unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py warm_commands save_all save_most` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips command_runs warm_commands save_all save_most` for the same mix of 100-draw groups.
+
 ### Can we avoid updating depth data for every draw in Endor?
 
 All four trials start from [strips](#how-much-time-do-position-loads-and-visibility-tests-take-at-endor) at 416×312 with the same 468 cached programs and audio. The first three results after each label cover the controlled flight. The others cover fleet frames with at least 8,000 draws. Late frames took more than 1/30 second.
