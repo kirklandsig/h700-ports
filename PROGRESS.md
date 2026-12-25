@@ -6,6 +6,34 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can repeated graphics commands save game thread time at Endor?
+
+**snapshots** lets the queue reference an immutable copy after a byte comparison. Only the consumer can release the last use of a slot. We tested record order and contents after overwriting the source buffer immediately after submission. The test covered 500,000 records with host sanitizers and 150,000 under ARM64 emulation.
+
+**list_state** caches complete, uninterrupted display list scans. Every replay checks the input state and all command bytes. The renderer still receives all commands in order. The reference and candidate agreed across 386,048 test sequences on both the host and emulated ARM64, including 50,420 cache hits per suite. Lists containing synchronization points always use the original parser.
+
+**combined_lists** shares the parser's immutable snapshot with the graphics worker. It also covers larger lists, up to 128 KiB. A busy slot cannot be overwritten. A different list can still use the ordinary queue.
+
+These trials start from **strips**. The first two each reserve 8 MiB for cached bytes. The last reserves 16 MiB. Metadata adds to these amounts. The reuse figures include startup.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| snapshots | 28.88 | 20.71 | 2,986 / 5,745 | 311 / 312 | 44.98 | 35.86 | 6.02 | 22.33 |
+| list_state | 29.91 | 21.57 | 2,846 / 5,900 | 250 / 252 | 44.16 | 35.35 | 5.99 | 22.12 |
+| combined_lists | 30.82 | 21.40 | 2,525 / 6,150 | 325 / 327 | 44.78 | 35.72 | 6.50 | 21.74 |
+
+**snapshots** used over 33.33 ms of game thread CPU time in 276 of 312 fleet frames. The draw phase exceeded that time on 227. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,275,807 of 30,408,704 visibility checks through the last sample, including loading. The queue reused 386,961 of 2,490,368 entries and 2,422,213,355 of 7,311,196,485 bytes. The ordinary copy handled 44,933 conflicts with slots still in use. The longest unbroken sequence of late frames lasted 15.68 seconds.
+
+**list_state** used over 33.33 ms of game thread CPU time in 214 of 252 fleet frames. The draw phase exceeded that time on 172. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,593,033 of 29,884,416 visibility checks through the last sample, including loading. The parser reused 424,081 of 589,823 eligible lists, covering 1,854,932,192 of 2,614,152,480 bytes. The longest unbroken sequence of late frames lasted 9.41 seconds.
+
+**combined_lists** used over 33.33 ms of game thread CPU time in 271 of 327 fleet frames. The draw phase exceeded that time on 221. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,276,211 of 29,622,272 visibility checks through the last sample, including loading. The parser reused 453,635 of 655,359 eligible lists, covering 4,963,187,200 of 6,588,034,944 bytes. Queue references covered 5,357,811,552 of 7,086,967,553 bytes. Lists over 32 KiB accounted for 3,715,433,088 of the referenced bytes. The longest unbroken sequence of late frames lasted 16.57 seconds.
+
+Across these three flights, **886 of 891 fleet frames missed 30 fps**. The game thread used over 33.33 ms of CPU time on 761 frames. Drawing alone took that long on 620. The combined trial reused about three quarters of the queued bytes. Its fleet frames still took 44.78 ms on average. Cutting command copies alone did little for the busiest scene. Fleet encounters varied in length. All three are development builds.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py strips snapshots list_state combined_lists` to locate the longest stretches below 30 fps.
+
 ### Can faster command copies or fewer screen-size calculations improve Endor?
 
 The two trials start from **strips**. Each changes a different part of frame preparation. The [previous run](#can-simpler-triangle-checks-or-a-smaller-command-queue-improve-endor) missed 226 of 227 fleet frame deadlines.
