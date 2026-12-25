@@ -6,6 +6,48 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can graphics profiling or precomputed indices save enough time in Endor?
+
+**The fastest combination still missed 98.77% of deadlines in comparable fleet traffic.** Training both the game and graphics code brought the matched interval from 44.32 to 42.67 ms. Adding precomputed indices to that build reduced game CPU time by 1.25 ms, but the wait for the graphics queue grew by 0.95 ms and the interval rose to 42.99 ms. The fleet still needs another 9.34 ms per frame even in the fastest trial.
+
+All four trials used the same 468 prepared graphics programs, 416×312 picture and sound. The **strips** flight is the control. All four reported zero additional compilations.
+
+- **graphics_profile** uses compiler profiling on the graphics bridge and command processor. A separate run recorded 161 consecutive frames with at least 8,500 draws each.
+- **both_profiles** adds the **mixed_profile** game code to that graphics build.
+- **index_tables** uses precomputed indices for triangle strips, fans, triangles and quads up to 256 vertices. ARM NEON adds the starting offset when necessary. Unsupported requests take the original path.
+- **profile_tables** combines those tables with **mixed_profile** game code.
+
+The index tests compared 187,820 outputs on both the host and emulated ARM64. All matched the original bytes, including 89,387 that used the tables. No training frames enter the timings. The first three columns after each name cover the controlled flight. Fleet results cover frames with at least 8,000 draws. Each late frame took longer than 1/30 second.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| graphics_profile | 29.56 | 20.33 | 2,903 / 5,917 | 305 / 307 | 43.93 | 36.02 | 4.72 | 23.01 |
+| both_profiles | 31.49 | 22.00 | 2,459 / 6,325 | 315 / 318 | 43.36 | 33.31 | 6.77 | 23.31 |
+| index_tables | 30.94 | 21.01 | 2,563 / 6,297 | 315 / 317 | 44.84 | 35.92 | 5.88 | 21.92 |
+| profile_tables | 30.75 | 22.51 | 2,570 / 6,060 | 220 / 222 | 43.15 | 31.92 | 7.49 | 20.59 |
+
+**graphics_profile** used over 33.33 ms of game thread CPU time in 273 of 307 fleet frames. The draw phase exceeded that time on 230. Audio gaps totaled 4 and dropped blocks totaled 1 across complete reports. The strip loop handled 23,162,708 of 31,457,280 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 15.68 seconds.
+
+**both_profiles** used over 33.33 ms of game thread CPU time in 142 of 318 fleet frames. The draw phase exceeded that time on 99. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,192,357 of 29,622,272 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 11.07 seconds.
+
+**index_tables** used over 33.33 ms of game thread CPU time in 256 of 317 fleet frames. The draw phase exceeded that time on 211. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,817,829 of 29,097,984 visibility checks through the last sample, including loading. Precomputed tables handled 6,490,631 of 10,223,616 index requests through the last report. Of these, 5,919,497 required an offset. The longest unbroken sequence of late frames lasted 17.12 seconds.
+
+**profile_tables** used over 33.33 ms of game thread CPU time in 47 of 222 fleet frames. The draw phase exceeded that time on 23. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,220,215 of 30,670,848 visibility checks through the last sample, including loading. Precomputed tables handled 6,701,650 of 10,485,760 index requests through the last report. Of these, 6,113,202 required an offset. The longest unbroken sequence of late frames lasted 14.85 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 174 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.32 | 34.17 | 33.31 | 7.14 | 99.59% |
+| graphics_profile | 43.03 | 35.53 | 34.68 | 4.60 | 98.85% |
+| both_profiles | 42.67 | 33.09 | 32.25 | 6.55 | 98.77% |
+| index_tables | 44.70 | 35.82 | 34.99 | 5.87 | 99.60% |
+| profile_tables | 42.99 | 31.84 | 30.95 | 7.50 | 99.11% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py graphics_profile both_profiles index_tables profile_tables` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips graphics_profile both_profiles index_tables profile_tables` for the same mix of 100-draw groups.
+
 ### Can faster vertex index scans prevent late frames in Endor?
 
 **The fastest matched fleet result took 42.60 ms per frame with runs_profile.** It improved on 44.36 ms for the original strip loop. Adding the vector scan brought the interval to 43.27 ms. All five builds missed more than 98% of the deadlines at comparable fleet loads.
