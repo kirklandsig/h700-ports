@@ -6,6 +6,37 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Do faster virtual memory accesses help Rogue Leader at Endor?
+
+**Both trials used less game thread CPU time, but the fleet still missed almost every 30 fps deadline.** At similar draw counts, page_all reduced game thread CPU time from 38.02 to 34.81 ms. Its wait for the graphics queue grew from 4.29 to 6.27 ms. Time between frames fell by 0.60 ms for page_all and 0.20 ms for page_most. Each result comes from one flight. The fastest matched interval was 43.94 ms, still 10.61 ms above budget.
+
+All five trials keep the 416×312 picture, sound, 468 startup programs and automated controls on the original RG CubeXX. **strips** is the original control. The earlier **save_all** and **save_most** builds preserve different sets of ARM registers across memory calls in 13 game modules.
+
+**page_all** and **page_most** each add a check inside the corresponding memory functions. If a read or write fits in one resident page, the function uses that page directly. It still reports watched writes. A missing page, a boundary crossing or an access to a device register goes to the original handler. Both tests keep the original direct path for main memory.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| page_all | 28.49 | 19.55 | 2,979 / 5,655 | 322 / 324 | 44.77 | 35.11 | 6.28 | 21.95 |
+| page_most | 29.23 | 21.59 | 2,945 / 5,834 | 270 / 271 | 44.15 | 34.08 | 6.77 | 21.90 |
+
+**page_all** used over 33.33 ms of game thread CPU time in 246 of 324 fleet frames. The draw phase exceeded that time on 192. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,542,225 of 30,670,848 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 21.30 seconds.
+
+**page_most** used over 33.33 ms of game thread CPU time in 166 of 271 fleet frames. The draw phase exceeded that time on 120. Audio gaps totaled 7 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,489,782 of 30,670,848 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 18.23 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 10 groups of 100 draws each, with a total weight of 194 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.30 | 34.12 | 33.27 | 7.15 | 99.53% |
+| save_all | 44.83 | 38.02 | 37.15 | 4.29 | 99.48% |
+| save_most | 44.14 | 35.10 | 34.28 | 6.31 | 100.00% |
+| page_all | 44.23 | 34.81 | 33.96 | 6.27 | 98.97% |
+| page_most | 43.94 | 34.08 | 33.22 | 6.67 | 99.50% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py page_all page_most` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips save_all save_most page_all page_most` for the same mix of 100-draw groups.
+
 ### Can the game send Endor commands to the graphics worker with fewer copies?
 
 **Yes. Both direct paths skipped a copy for about 46% of eligible bytes.** At comparable draw counts, direct commands took 43.84 ms per frame versus 44.24 ms for strips. Grouping those commands took 43.88 ms versus 43.26 ms for the grouped control. These small differences point in opposite directions. The fastest result remains 42.36 ms with profile_batches. Its repeat with more cached programs took 42.68 ms. Both runs reported zero new program compilations and both missed over 96% of the matched fleet deadlines.
