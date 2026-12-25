@@ -6,6 +6,34 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### How much time do position loads and visibility tests take at Endor?
+
+We tested three independent changes to **strips** on the original CubeXX. The first and third keep the same eight-pixel visibility limit. The game still decides which objects to draw.
+
+- **terminal** checks the last group of positions for two conclusive results. If all positions lie beyond the same clipping plane, it can skip projection. If the entire projected box falls below the existing size threshold, it can skip the remaining face test.
+- **inline_read** moves the common 32-bit read into the caller. Reads across page boundaries and special memory accesses still use the existing handlers.
+- **triple_load** loads all three coordinates of aligned positions together. It handles both 16-bit integers and 32-bit floats. Unaligned positions follow the original path.
+
+We compared the two visibility changes against the original on two suites of 1,018,000 cases each under ARM64 emulation. Decisions and fallbacks matched. The memory test covered 76,800 groups of three accesses, including writes and watch notifications, and a million range checks on the host and again under ARM64 emulation.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| terminal | 30.13 | 21.33 | 2,678 / 5,993 | 224 / 225 | 43.97 | 34.20 | 6.49 | 23.01 |
+| inline_read | 29.90 | 22.54 | 2,677 / 6,009 | 268 / 269 | 44.09 | 34.76 | 5.94 | 21.76 |
+| triple_load | 30.97 | 20.56 | 2,345 / 6,371 | 224 / 225 | 44.01 | 34.55 | 6.10 | 22.66 |
+
+**terminal** used over 33.33 ms of game thread CPU time in 154 of 225 fleet frames. The draw phase exceeded that time on 103. Audio gaps totaled 4 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,359,605 of 29,622,272 visibility checks through the last sample, including loading. Of the first 29,622,271 checks, 9,468,375 ended after the plane test and 11,245,020 after the size test. The longest unbroken sequence of late frames lasted 13.27 seconds.
+
+**inline_read** used over 33.33 ms of game thread CPU time in 195 of 269 fleet frames. The draw phase exceeded that time on 145. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,851,078 of 30,146,560 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 16.33 seconds.
+
+**triple_load** used over 33.33 ms of game thread CPU time in 169 of 225 fleet frames. The draw phase exceeded that time on 120. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,025,505 of 28,311,552 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 11.33 seconds.
+
+Across these three flights, **716 of 719 fleet frames missed 30 fps**. The game thread used over 33.33 ms of CPU time on 518 frames. Drawing alone took that long on 368. Mean fleet intervals ranged from 43.97 to 44.09 ms. Even the fastest overall run, **triple_load**, missed 224 of 225 fleet deadlines. It also compiled two additional graphics programs. We kept the 624.19 ms maximum and every other controlled flight interval in the results. We have yet to isolate the cost of compilation. Fleet encounters varied in length. All three are development builds.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py strips terminal inline_read triple_load` to locate the longest stretches below 30 fps.
+
 ### Can repeated graphics commands save game thread time at Endor?
 
 **snapshots** lets the queue reference an immutable copy after a byte comparison. Only the consumer can release the last use of a slot. We tested record order and contents after overwriting the source buffer immediately after submission. The test covered 500,000 records with host sanitizers and 150,000 under ARM64 emulation.
