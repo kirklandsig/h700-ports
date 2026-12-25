@@ -6,6 +6,43 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can Endor run faster with less copying and smaller game code?
+
+The first three tests each make one change to **strips**. The same device and flight script were used for each one.
+
+- **retain_upload** lets the renderer keep the last completed buffer per stream for its next texture comparison. It exchanges buffers only after the packet and any direct reads finish. A missing buffer, a change in owner or a large texture update forces a full upload. The test kept the existing 384-row limit. On the host and again under ARM64 emulation, the resulting textures matched the expected bytes on 4,096 packets with 3,905 buffer transfers.
+- **place_functions** groups functions according to where the game thread spent time and which functions it called during an earlier flight. Samples in fleet frames received five times the weight of other flight samples. The entry points of 352 functions occupied 140 pages of 4 KiB, down from 196. That count covers only the pages containing function entry points.
+- **region_reads** extends the existing direct memory access checks to another 26 frequently used parts of the game. Special accesses retain the original handlers. We verified the same 2,092 entry points. Combined code size for these files fell from 4,870,824 to 3,287,604 bytes. Memory checks ran on the host and emulated ARM64. The port's custom audio and terrain routines are unchanged.
+
+**extra_programs** repeats **triple_load** with the two programs compiled during its first run. All other inputs, including the executable and flight controls, matched the first run.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs for the first three runs. The repeat started with 470. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| retain_upload | 29.97 | 20.72 | 2,824 / 5,998 | 335 / 336 | 43.80 | 34.49 | 6.52 | 23.03 |
+| place_functions | 29.93 | 21.88 | 2,751 / 5,969 | 227 / 230 | 44.14 | 33.86 | 7.68 | 22.32 |
+| region_reads | 30.59 | 20.43 | 2,580 / 6,102 | 284 / 287 | 45.64 | 35.75 | 6.16 | 22.91 |
+| extra_programs | 29.53 | 20.54 | 2,819 / 5,936 | 242 / 243 | 44.61 | 34.40 | 7.37 | 22.91 |
+
+**retain_upload** used over 33.33 ms of game thread CPU time in 242 of 336 fleet frames. The draw phase exceeded that time on 183. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,080,541 of 30,408,704 visibility checks through the last sample, including loading. The worker kept 8,242 of 8,704 upload buffers through the last full report. The changed rows in these packets covered 5,952.2 MiB. This includes loading. The longest unbroken sequence of late frames lasted 15.52 seconds.
+
+**place_functions** used over 33.33 ms of game thread CPU time in 146 of 230 fleet frames. The draw phase exceeded that time on 94. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,752,622 of 29,884,416 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 17.31 seconds.
+
+**region_reads** used over 33.33 ms of game thread CPU time in 238 of 287 fleet frames. The draw phase exceeded that time on 192. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,114,736 of 29,360,128 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 13.17 seconds.
+
+**extra_programs** used over 33.33 ms of game thread CPU time in 173 of 243 fleet frames. The draw phase exceeded that time on 124. Audio gaps totaled 6 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,808,717 of 29,884,416 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 20.64 seconds.
+
+Across these four flights, **1,088 of 1,096 fleet frames missed 30 fps**. The game thread used over 33.33 ms of CPU time on 799 frames. Drawing alone took that long on 593. The four tests still averaged 43.80 to 45.64 ms per fleet frame.
+
+**What did the larger cache change?** The repeat compiled no new programs, compared with two in **triple_load**. Its longest frame took 223.15 ms, down from 624.19 ms. Six frames took longer than 100 ms, down from 15. The five-second low changed little, from 20.56 to 20.54 fps. The two flights differed in length and workload, so this comparison cannot isolate the effect of the cache.
+
+**What if the draw counts are similar?** Across the six runs in the command below, 11 groups overlapped with a combined weight of 173. Average fleet intervals after weighting ranged from 43.54 to 44.70 ms. The game thread alone used 33.84 to 35.28 ms. No change met the 33.33 ms budget. Fleet encounters varied in length. All four are development builds.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py strips retain_upload place_functions region_reads extra_programs` to locate the longest stretches below 30 fps.
+
+To compare similar fleet scenes, run `python docs/compare_endor.py strips retain_upload place_functions region_reads triple_load extra_programs`. The script groups frames by draw count in steps of 100. Each group present in all selected flights gets the weight of its smallest sample. All frames in that group contribute to its average. Draw counts do not capture differences in effects or enemy behavior. The table above includes every controlled interval.
+
 ### How much time do position loads and visibility tests take at Endor?
 
 We tested three independent changes to **strips** on the original CubeXX. The first and third keep the same eight-pixel visibility limit. The game still decides which objects to draw.
