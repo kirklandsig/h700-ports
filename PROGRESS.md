@@ -6,6 +6,48 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can compiler profiles keep Endor above 30 fps?
+
+**All four flights averaged over 30 fps. Every one missed more than 97% of the fleet frame deadlines.** The fastest at comparable fleet draw counts, **fleet_profile**, averaged 42.66 ms per frame, down from 44.37 ms for **strips**. A steady 30 fps requires a frame every 33.33 ms.
+
+We used the same 13 game modules as the register tests below. Each unmodified control compiled to the original bytes. The flight route, 416×312 picture, sound and 468 startup programs stayed the same. All timing builds ran without the profiling counters. The last program report in **fleet_profile** included two new compilations. The corresponding reports in the three other tests included none. All four reported zero omitted draws.
+
+- **mixed_profile** uses counts from 3,175 frame intervals. The first and last frames had at least 8,000 draw calls. Only 97 frames met that threshold across both endpoints and the frames between them.
+- **fleet_profile** uses 160 frame intervals with at least 8,500 draws on each of 161 consecutive frames.
+- **thin_link** enables ThinLTO so the compiler can optimize calls across those 13 modules.
+- **fleet_link** uses ThinLTO together with the dense fleet profile.
+
+The two profiling runs are excluded from all timing tables. The first three columns after each trial name cover the whole controlled flight. The remaining columns use frames with at least 8,000 draws. A late frame took longer than 1/30 second.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| mixed_profile | 31.58 | 22.94 | 2,452 / 6,364 | 227 / 230 | 43.39 | 32.19 | 7.08 | 20.80 |
+| fleet_profile | 30.52 | 20.74 | 2,692 / 6,056 | 226 / 229 | 42.85 | 31.98 | 6.54 | 20.47 |
+| thin_link | 31.01 | 21.99 | 2,258 / 6,167 | 349 / 350 | 44.43 | 34.91 | 7.14 | 21.64 |
+| fleet_link | 30.86 | 22.24 | 2,489 / 6,155 | 295 / 301 | 43.83 | 33.01 | 6.87 | 21.18 |
+
+**mixed_profile** used over 33.33 ms of game thread CPU time in 54 of 230 fleet frames. The draw phase exceeded that time on 30. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,116,976 of 29,622,272 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 12.45 seconds.
+
+**fleet_profile** used over 33.33 ms of game thread CPU time in 51 of 229 fleet frames. The draw phase exceeded that time on 25. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,263,546 of 30,408,704 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 16.79 seconds.
+
+**thin_link** used over 33.33 ms of game thread CPU time in 276 of 350 fleet frames. The draw phase exceeded that time on 222. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,369,167 of 29,622,272 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 16.69 seconds.
+
+**fleet_link** used over 33.33 ms of game thread CPU time in 109 of 301 fleet frames. The draw phase exceeded that time on 76. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,369,849 of 29,884,416 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 13.07 seconds.
+
+**Fleet frames at similar draw counts.** The five flights shared 11 groups of 100 draws each, with a total weight of 161 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| strips | 44.37 | 34.10 | 33.24 | 7.17 | 99.63% |
+| mixed_profile | 43.37 | 32.20 | 31.30 | 7.06 | 98.61% |
+| fleet_profile | 42.66 | 31.98 | 31.10 | 6.55 | 98.85% |
+| thin_link | 44.18 | 34.76 | 33.91 | 7.06 | 99.38% |
+| fleet_link | 43.51 | 32.70 | 31.83 | 6.85 | 98.16% |
+
+Every variant missed more than 90% of fleet deadlines after weighting the flights to similar draw counts. The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py mixed_profile fleet_profile thin_link fleet_link` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips mixed_profile fleet_profile thin_link fleet_link` for the same mix of 100-draw groups.
+
 ### Does preparing more graphics programs prevent long frames in Endor?
 
 **warm_commands** repeats [command_runs](#can-fewer-command-calculations-keep-endor-above-30-fps) with the same executable, controls, sound and 416×312 image. The only input change was a local cache of 494 graphics programs instead of 468, built from 51 compatible flights. These programs are specific to the test environment.
