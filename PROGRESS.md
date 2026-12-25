@@ -6,6 +6,27 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-24
 
+### Can simpler triangle checks or a smaller command queue improve Endor?
+
+**strips** groups the visibility tests for qualifying triangle strips. On emulated ARM64 two synthetic suites of 1,018,000 cases each agreed with the original on which inputs to accept, reject or send to the fallback path.
+
+**compact** uses the original visibility tests and cuts the command queue allocation from 16 MiB to 512 KiB. Commands above 128 KiB take the existing synchronous path. A stress test with a 1 KiB queue verified the order and contents of two million records with sanitizers on the host and 240,000 under ARM64 emulation.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| strips | 30.18 | 21.92 | 2,537 / 6,048 | 226 / 227 | 44.37 | 34.19 | 7.14 | 22.37 |
+| compact | 28.91 | 19.57 | 3,090 / 5,806 | 283 / 283 | 45.88 | 36.01 | 6.23 | 23.01 |
+
+**strips** used over 33.33 ms of game thread CPU time in 157 of 227 fleet frames. The draw phase exceeded that time on 115. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The specialized loop handled 20,895,109 of 29,097,984 visibility tests through the last counter sample, including loading. The longest unbroken sequence of late frames lasted 24.68 seconds.
+
+**compact** used over 33.33 ms of game thread CPU time in 252 of 283 fleet frames. The draw phase exceeded that time on 215. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. Through the last complete report, 2,490,368 queue entries carried 7,331,686,058 bytes. The queue wrapped 14,631 times and the producer waited for space on 3,416 entries. These counters also include loading. The first oversized packet contained 156,000 bytes. The longest unbroken sequence of late frames lasted 21.96 seconds.
+
+Across the two flights, **509 of 510 fleet frames missed 30 fps**. Across those 510 fleet frames the game thread used over 33.33 ms of CPU time on 409, including 330 where drawing alone took that long. Fleet encounters varied in duration. The smaller queue saved 15.5 MiB of allocated capacity but missed every fleet deadline. This measures the queue allocation only. The allocator and cache behavior make physical memory usage a separate question. The triangle test passed 30 fps on average and still fell to 21.92 fps over five seconds. We kept both trials separate from the player build.
+
+Run `python docs/check_renderer.py` to verify the [timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Run `python docs/check_pacing.py strips compact` to locate the longest stretches below 30 fps.
+
 ### What do command copies and virtual memory reads cost at Endor?
 
 The **inplace** and **counted** trials use the same reader. It reads a contiguous batch in place when all commands can go to the worker together. It keeps a private copy before a callback or synchronization point and preserves partial commands for the next batch. On both the host and emulated ARM64, each reader matched the reference on command data, ordering and register state in 190,464 synthetic traces.
