@@ -6,6 +6,38 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can earlier model detail transitions improve Endor?
+
+A separate diagnostic sampled about one in 512 draw commands before visibility tests. One model submission path accounted for 80.3% of 4,638 fleet samples and 43.4% of 13,152 light samples. Fleet frames contain at least 8,000 draws. Light frames contain at most 3,500.
+
+A second diagnostic grouped model display lists in batches of 512. For the 199 batches entirely inside fleet frames, 52.22% of lists were already using the last distance range. Another 27.56% had no distance range. Only 3.08% would leave their current range beyond its outer fade limit if the distance increased by half. These are list counts. One list can contain many draws. Neither diagnostic contributes to the scores below.
+
+- **level_control** repeats **strips**. The first attempt to enable the new setting left the original model routine in place. The entire executable matched **strips** after excluding the 20-byte GNU build identifier. We kept this flight as a second control.
+- **paired_levels** advances the game's own model transitions by treating distances as 1.5 times as far. The change applies only to automatic distance checks after a completed sequence of adjacent ranges with a final open-ended range was observed. The original blending logic remains in use. Distant detail may change earlier. It needs visual review before any player update.
+
+An earlier diagnostic recognized 1,223,268 distance checks and changed none of them. A safety check rejected the game's upper limit before it considered the actual distance. **paired_levels** checks the measured distance separately and accepts any finite, positive upper limit representable in single precision. The earlier diagnostic is excluded from the table.
+
+We checked 632 selection decisions and 768,000 synthetic distances on the host and again under ARM64 emulation. We verified the selection counter in the compiled module, the linked executable and the handheld log.
+
+The CubeXX used the [timed control](#how-much-cpu-time-does-rogue-squadron-ii-use-at-endor) settings, 416×312 and 468 cached programs. Mean fps, the five-second low and late intervals cover controlled flight. The final five columns cover fleet frames with at least 8,000 draws. An interval over 1/30 second counts as late.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| level_control | 30.65 | 21.74 | 2,465 / 6,244 | 268 / 269 | 44.04 | 34.14 | 7.10 | 21.42 |
+| paired_levels | 29.93 | 18.18 | 2,493 / 5,949 | 207 / 208 | 46.05 | 35.38 | 6.73 | 24.05 |
+
+**level_control** used over 33.33 ms of game thread CPU time in 180 of 269 fleet frames. The draw phase exceeded that time on 118. Audio gaps totaled 4 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,777,819 of 30,146,560 visibility checks through the last sample, including loading. The longest unbroken sequence of late frames lasted 18.89 seconds.
+
+**paired_levels** used over 33.33 ms of game thread CPU time in 174 of 208 fleet frames. The draw phase exceeded that time on 142. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,191,291 of 28,049,408 visibility checks through the last sample, including loading. The last complete report covered 2,097,152 distance tests. Of 1,967,532 automatic tests, 1,240,031 used a recognized detail sequence. The trial changed the distance used by 1,240,031 tests, including loading. Of these, 50,881 moved out of their draw range and 49,227 moved into range. The longest unbroken sequence of late frames lasted 20.85 seconds.
+
+Across these two flights, **475 of 477 fleet frames missed 30 fps**. The game thread used over 33.33 ms of CPU time on 354 frames. Drawing alone took that long on 260.
+
+**Did the fleet get faster at similar draw counts?** No. Across the 11 shared groups in the comparison below, the combined weight was 106 frames. The two controls **strips** and **level_control** took 44.04 and 43.80 ms per fleet frame. **paired_levels** took 44.54 ms. Its graphics queue wait fell to 6.38 ms from 7.16 and 7.02 ms, while game thread CPU time rose to 35.17 ms from 33.99 and 34.10 ms.
+
+**Why did the five-second low fall?** The longest interval took 1,322.13 ms at 4,737 draws, outside the fleet group. Graphics submission occupied 1,233.28 ms. The first program compilation report during this stall recorded 643.6 ms. The trial compiled six new programs in all, compared with one in **level_control**. Compilation accounts for only part of the delay. We kept the interval in the score and left the player build unchanged. Fleet encounters varied in length. Both are development builds.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py strips level_control paired_levels` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py strips level_control paired_levels` for the same mix of 100-draw groups.
+
 ### Can Endor run faster with less copying and smaller game code?
 
 The first three tests each make one change to **strips**. The same device and flight script were used for each one.
