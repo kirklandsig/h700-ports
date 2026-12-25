@@ -5,13 +5,19 @@
 #include "gcrt/gx.hpp"
 #include "gcrt/program.hpp"
 
+#include <functional>
 #include <string>
+#include <vector>
 
 namespace gcrt {
 
 struct BootOptions {
     std::string disc;
     Program program;   // the game's code, made from the disc's DOL
+    // Optional pre-boot DOL transformation matching the one used during translation.
+    std::function<void(std::vector<std::uint8_t>&)> patch_dol;
+    // Wii SYSCONF IPL.AR setting (false = 4:3, true = 16:9).
+    bool widescreen = false;
     // Memory card A as a Dolphin GCI folder under saves (<saves>/USA/Card A); empty: no card.
     std::string saves;
     GxBackend* gx = nullptr;

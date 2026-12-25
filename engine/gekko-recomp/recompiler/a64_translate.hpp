@@ -19,6 +19,9 @@ struct Request {
     std::vector<gcr::ModuleEntry> module_entries;   // for discovery (module_entries.hpp)
     std::vector<std::uint8_t> module_key;            // gcr::module_key of the disc's modules
     std::map<std::uint32_t, std::string> wraps;      // wrappers resolved when linking a module
+    std::vector<gcr::FunctionSymbol> extra_functions;
+    std::map<std::uint32_t, std::string> hle;
+    std::vector<std::uint32_t> exact_containing;
     Options options;
     bool exact = false;           // every function synchronises all registers (gekko-recomp --exact)
     bool natives = true;          // false: translate recognised SDK functions too (gcbe --no-natives)

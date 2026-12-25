@@ -41,6 +41,16 @@ Up to three more controllers join as further players.
 
 Saves are in `h700-ports/nsmbw/saves`.
 
+## Aspect ratio (4:3 and 16:9) and camera zoom
+
+On 4:3, 1:1 and 3:2 handheld screens (such as the RG35XX family and RG CubeXX), the port automatically enables a native 4:3 camera and HUD mode so the game fills a 4:3 screen without top/bottom black bars, under-floor artifacts, or stretching. On 16:9 displays (such as HDMI out), it runs in native 16:9 widescreen.
+
+To override the aspect ratio or adjust handheld camera zoom:
+- Edit `h700-ports/nsmbw/saves/options.txt` and set:
+  - `aspect=4:3`, `aspect=16:9`, or `aspect=auto`
+  - `zoom=1.0` (default native 14-tile vertical height; increase to e.g. `zoom=1.15` or `zoom=1.2` for an even closer view on small screens, or `zoom=0.9` for a wider view)
+- Or pass `--aspect 4:3` / `--aspect 16:9` and `--zoom 1.15` (or set `GCRT_ASPECT` / `NSMBW_ZOOM`) in `New Super Mario Bros. Wii.sh`.
+
 ## Sources and licenses
 
 Our program is built on Producdevity's [gekko-recomp](https://github.com/Producdevity/gekko-recomp) and [Starlet](https://github.com/Producdevity/starlet), both GPL-3.0 and modified by us ([what we changed](../engine/)).
