@@ -35,7 +35,7 @@ If it goes back to the menu, the reason is in `h700-ports/nsmbw/log.txt`.
 | Select + D-pad left or right | Full tilt without a right stick (experimental) |
 | FN + Start | Quit |
 
-Tilt requires a build newer than v0.1.0. Release the stick or the D-pad to return to level. The change is gradual to avoid triggering a shake. We have tested the controller reports and still need to verify the direction on a moving platform.
+Tilt requires a build newer than v0.1.0. Release the stick or the D-pad to return to level. The change is gradual to avoid triggering a shake.
 
 Up to three more controllers join as further players.
 
