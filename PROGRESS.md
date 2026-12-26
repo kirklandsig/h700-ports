@@ -6,6 +6,43 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can smaller vertex uploads speed up the Endor battle on RG CubeXX?
+
+**The fleet battle averaged 23.44 fps with the original uploads, 23.59 fps with smaller texture coordinate uploads and 22.58 fps with smaller uploads across all vertex attributes.** Whole-flight averages above 31 fps include lighter sections. No build sustained 30 fps in the fleet.
+
+The same controller routine flew all three tests at 416 × 312 with audio enabled. Each started with 495 prepared GL programs and 804 pipelines. No new programs compiled. The control is the same flight used in the paired transform comparison below.
+
+- **texture_coords** rounds two large texture coordinate allocations to 256-byte boundaries.
+- **line_uploads** rounds vertex attribute transfers larger than 256 bytes to 64-byte boundaries.
+
+Both versions retain the requested vertex range and its 16-byte read allowance within mapped memory. Smaller allocations can require a second transfer as later draws reference more vertices. The first variant averaged 72 such extensions per fleet frame. The broader variant averaged 705. The byte counters compare each individual request with its original rounding, so they do not measure total traffic across builds.
+
+At similar draw counts, the broad change reduced time waiting for graphics commands from 6.92 to 5.65 ms. Game CPU time and waiting for the GX worker both increased. Mean frame time rose from 42.37 to 44.27 ms. The narrow change was within 0.1 ms of the control. These are single flights. The player download is unchanged.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared_control | 31.18 | 22.14 | 2,701 / 6,447 | 351 / 359 | 42.66 | 33.62 | 6.49 | 21.57 |
+| texture_coords | 31.66 | 22.86 | 2,510 / 6,407 | 258 / 259 | 42.38 | 32.06 | 6.67 | 19.52 |
+| line_uploads | 31.42 | 20.50 | 2,451 / 6,395 | 316 / 318 | 44.29 | 33.95 | 5.68 | 21.85 |
+
+**prepared_control** used over 33.33 ms of game thread CPU time in 176 of 359 fleet frames. The draw phase exceeded that time on 134. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,124,916 of 30,670,848 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 12.83 seconds.
+
+**texture_coords** used over 33.33 ms of game thread CPU time in 51 of 259 fleet frames. The draw phase exceeded that time on 34. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,158,179 of 29,622,272 visibility checks through the last sample, including loading. The renderer skipped 122.25 KiB of unused vertex data per fleet frame on average. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 11.80 seconds.
+
+**line_uploads** used over 33.33 ms of game thread CPU time in 164 of 318 fleet frames. The draw phase exceeded that time on 129. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,447,683 of 29,884,416 visibility checks through the last sample, including loading. The renderer skipped 1494.94 KiB of unused vertex data per fleet frame on average. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 12.96 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 216 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared_control | 42.37 | 32.93 | 32.08 | 6.92 | 1.50 | 21.91 | 96.46% |
+| texture_coords | 42.30 | 31.99 | 31.11 | 6.61 | 2.57 | 18.86 | 99.64% |
+| line_uploads | 44.27 | 33.77 | 32.88 | 5.65 | 2.62 | 21.38 | 99.37% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py prepared_control texture_coords line_uploads` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages prepared_control texture_coords line_uploads` for the same mix of 100-draw groups.
+
 ### Does copying less data improve the Endor fleet battle on RG CubeXX?
 
 **The combined build averaged 23.69 fps in the fleet battle, with 262 of 271 frames over 33.33 ms.** It averaged 31.28 fps across the full flight. Its slowest five seconds averaged 22.69 fps.
