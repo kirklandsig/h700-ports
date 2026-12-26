@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Can Rogue Leader queue texture copies and keep 30 fps in Endor?
+
+**All four flights had late frames in fleet combat on the RG CubeXX.** We tested two changes separately and together. One lets the graphics worker queue a copy when the command cannot update the display. The other keeps unchanged memory pages available to that worker across frames. The game still waits for display copies and synchronization commands.
+
+| Change | Fleet fps | Late fleet frames | Matched fleet mean | KiB copied per fleet frame | Flight fps | Lowest 5 s | Peak frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference (R614) | 27.17 | 187 / 225 | 36.74 ms | 126.67 | 31.58 | 24.84 | 229.55 ms | 3 / 0 |
+| Keep unchanged pages (R624) | 26.50 | 254 / 283 | 37.41 ms | 156.78 | 31.95 | 24.60 | 180.32 ms | 2 / 0 |
+| Queue texture copies (R644) | 25.15 | 354 / 377 | 39.53 ms | 807.62 | 32.42 | 17.31 | 150.70 ms | 2 / 0 |
+| Both changes (R650) | 26.42 | 594 / 636 | 37.46 ms | 159.61 | 32.32 | 23.75 | 168.88 ms | 0 / 0 |
+
+The worker consumed all 13,842 queued copies counted in R644 and 13,671 in R650 through the last recorded sample of each run. The KiB column measures memory copied to keep game data stable while the worker is reading it.
+
+Fleet frames have at least 8,000 draws. For the matched mean, we grouped them into bands of 100 draws and weighted each of the 12 shared bands by its smallest count across runs. The combined weight was 206. The lowest five seconds, longest frame and audio counts cover the whole controlled flight. Each build had one run, with differences in the flight path and workload. The player download is unchanged.
+
 ### Did direct memory reads improve Rogue Leader in the Endor fleet fight?
 
 **The reference build remained fastest in the fleet fight at 27.17 fps.** A diagnostic counted an average of 45,863 virtual memory reads per frame across 280 fleet frames on the RG CubeXX. Both subsequent tests let the CPU read those pages directly. The game kept its normal write checks. Neither test met the 33.33 ms frame budget consistently, so the player download is unchanged.
