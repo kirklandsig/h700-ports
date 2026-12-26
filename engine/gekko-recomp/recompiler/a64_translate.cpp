@@ -52,6 +52,9 @@ bool translate_image(const Request& request, std::vector<std::uint8_t>& blob, St
     else if (!gcr::load_dtk_symbols(request.symbols, symbols, error)) return false;
     gcr::Config config;
     config.wrap = request.wraps;
+    config.functions = request.extra_functions;
+    config.hle = request.hle;
+    config.exact_containing = request.exact_containing;
     if (!request.config.empty() && !gcr::load_config(request.config, config, error, options.virtual_time)) return false;
     if (config.count_calls && options.virtual_time) options.count_calls = true;
     // Set this before build_program marks callers that switch contexts. Their own

@@ -361,9 +361,9 @@ std::vector<std::uint8_t> paired_remotes() {
     return d;
 }
 
-std::vector<std::uint8_t> sysconf() {
+std::vector<std::uint8_t> sysconf(bool widescreen) {
     const std::vector<ConfItem> items = {
-        {"IPL.AR", 3, {0}},              // 4:3
+        {"IPL.AR", 3, {std::uint8_t(widescreen ? 1 : 0)}},   // 0 = 4:3, 1 = 16:9
         {"IPL.LNG", 3, {1}},             // English
         {"IPL.SADR", 1, std::vector<std::uint8_t>(0x1007)},
         {"IPL.PGS", 3, {0}},
@@ -445,6 +445,33 @@ void ensure_file(const std::string& nand, const std::vector<std::uint8_t>& conte
     }
 }
 
+void sync_sysconf_aspect(const std::string& nand, bool widescreen) {
+    const std::string path = host_path(nand);
+    std::FILE* in = std::fopen(path.c_str(), "rb");
+    if (!in) return;
+    std::vector<std::uint8_t> f(0x4000);
+    const std::size_t got = std::fread(f.data(), 1, f.size(), in);
+    std::fclose(in);
+    if (got != f.size() || std::memcmp(f.data(), "SCv0", 4) != 0 || std::memcmp(&f[0x3FFC], "SCed", 4) != 0) return;
+    const std::size_t count = (std::size_t(f[4]) << 8) | f[5];
+    if (6 + 2 * (count + 1) > f.size()) return;
+    const std::uint8_t want = widescreen ? 1 : 0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t at = (std::size_t(f[6 + 2 * i]) << 8) | f[7 + 2 * i];
+        if (at + 8 > f.size()) continue;
+        if (f[at] == ((3u << 5) | 5u) && std::memcmp(&f[at + 1], "IPL.AR", 6) == 0) {
+            if (f[at + 7] != want) {
+                f[at + 7] = want;
+                if (std::FILE* out = std::fopen(path.c_str(), "wb")) {
+                    std::fwrite(f.data(), 1, f.size(), out);
+                    std::fclose(out);
+                }
+            }
+            return;
+        }
+    }
+}
+
 } // namespace
 
 void add_fs(const std::string& nand) {
@@ -459,7 +486,8 @@ void add_fs(const std::string& nand) {
         throw std::runtime_error("the NAND folder " + root + " does not exist");
     if (!make_dirs(root + "/data") || !make_dirs(root + "/tmp") || !make_dirs(root + "/sys"))
         throw std::runtime_error("cannot create folders in the NAND folder " + root);
-    ensure_file("/shared2/sys/SYSCONF", sysconf());
+    ensure_file("/shared2/sys/SYSCONF", sysconf(config().widescreen));
+    sync_sysconf_aspect("/shared2/sys/SYSCONF", config().widescreen);
     ensure_file("/title/00000001/00000002/data/setting.txt", setting_txt());
     add_service("/dev/fs", &fs_service);
     set_file_service(&file_service);

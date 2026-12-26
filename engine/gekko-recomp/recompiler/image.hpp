@@ -62,6 +62,7 @@ struct Config {
     std::map<std::uint32_t, bool> save_context;
     std::vector<FunctionSymbol> functions;
     std::map<std::uint32_t, bool> exact;
+    std::vector<std::uint32_t> exact_containing;
     std::map<std::uint32_t, bool> skip;
     bool count_calls = false;
 };

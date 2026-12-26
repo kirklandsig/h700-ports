@@ -29,7 +29,8 @@ std::uint64_t fnv1a(const std::uint8_t* p, std::size_t n) {
 
 using Reader = bool (*)(std::uint64_t, void*, std::size_t);
 
-bool load_dol(Reader disc_read, std::uint64_t dol_offset, const Program& program, std::uint32_t& entry,
+bool load_dol(Reader disc_read, std::uint64_t dol_offset, const Program& program,
+              const std::function<void(std::vector<std::uint8_t>&)>& patch_dol, std::uint32_t& entry,
               std::string& error) {
     std::uint8_t header[0x100];
     if (!disc_read(dol_offset, header, sizeof header)) {
@@ -46,18 +47,20 @@ bool load_dol(Reader disc_read, std::uint64_t dol_offset, const Program& program
         error = "cannot read the DOL";
         return false;
     }
-    if (fnv1a(dol.data(), dol.size()) != program.dol_hash) {
+    if (patch_dol) patch_dol(dol);
+    if (dol.size() < 0x100 || fnv1a(dol.data(), dol.size()) != program.dol_hash) {
         error = "this disc's executable is not the one the port was built from";
         return false;
     }
-    std::uint32_t bss = be32(header + 0xD8), bss_size = be32(header + 0xDC);
+    const std::uint8_t* dh = dol.data();
+    std::uint32_t bss = be32(dh + 0xD8), bss_size = be32(dh + 0xDC);
     std::memset(host(bss), 0, bss_size);
     for (int i = 0; i < 18; ++i) {
-        std::uint32_t o = be32(header + i * 4), a = be32(header + 0x48 + i * 4), s = be32(header + 0x90 + i * 4);
+        std::uint32_t o = be32(dh + i * 4), a = be32(dh + 0x48 + i * 4), s = be32(dh + 0x90 + i * 4);
         if (!s) continue;
         std::memcpy(host(a), dol.data() + o, s);
     }
-    entry = be32(header + 0xE0);
+    entry = be32(dh + 0xE0);
     return true;
 }
 
@@ -99,7 +102,7 @@ bool boot(const BootOptions& options, std::string& error) {
     std::uint64_t fst_offset = std::uint64_t(be32(disc + 0x424)) << shift;
     std::uint32_t fst_size = be32(disc + 0x428) << shift, fst_max = be32(disc + 0x42C) << shift;
     std::uint32_t entry = 0;
-    if (!load_dol(read, dol_offset, options.program, entry, error)) return false;
+    if (!load_dol(read, dol_offset, options.program, options.patch_dol, entry, error)) return false;
 
     // FST at the top of memory, BI2 below it; the arena ends there.
     std::uint32_t fst = (0x81800000u - fst_max) & ~0x1Fu;
@@ -135,7 +138,7 @@ bool boot(const BootOptions& options, std::string& error) {
                 return n == 0 && pads ? remote_from_pad(pads(0), h) : RemoteState{};
             };
         }
-        if (!wii_boot(disc, options.saves, std::move(remotes), error)) return false;
+        if (!wii_boot(disc, options.saves, std::move(remotes), options.widescreen, error)) return false;
     }
 
     vi_init(options.retrace, options.retrace_wait);

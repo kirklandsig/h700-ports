@@ -223,6 +223,7 @@ struct Linked {
 std::string cache_dir;
 const gcbe_program* main_dol = nullptr;
 std::vector<std::uint8_t> main_key;
+ModulePatch module_patch;
 std::map<std::uint32_t, Linked> linked;           // by OSModuleInfo address
 std::map<std::uint64_t, gcbe_program*> mapped;    // by code key; never unmapped
 
@@ -245,7 +246,7 @@ const std::uint8_t* guest_ram(std::uint32_t address, std::uint32_t size) {
     return nullptr;
 }
 
-gcbe_program* translate_module(const Module& module, std::uint64_t key) {
+gcbe_program* translate_module(const Module& module, std::uint64_t key, const std::vector<std::uint32_t>& exact_containing) {
     if (auto it = mapped.find(key); it != mapped.end()) return it->second;
     std::string error;
     std::vector<std::uint8_t> dol;
@@ -262,6 +263,7 @@ gcbe_program* translate_module(const Module& module, std::uint64_t key) {
     const auto translate = [&](std::vector<std::uint8_t>& image, std::string& failure) {
         Request request;
         request.dol_bytes = std::move(dol);
+        request.exact_containing = exact_containing;
         if (main_dol) {
             request.options.dol_functions = gcbe_function_info(main_dol);
             request.options.dol_count = gcbe_function_count(main_dol);
@@ -325,10 +327,13 @@ void sync() {
         if (!read_linked_module(guest_ram, info, module, error)) gcrt::fatal("module at %08x: %s", info, error.c_str());
         auto it = linked.find(info);
         if (it != linked.end()) merge_sites(module, it->second.sites);
-        const std::uint64_t key = module_code_key(guest_ram, module);
+        std::vector<std::uint32_t> exact_containing;
+        if (module_patch) module_patch(module, exact_containing);
+        std::uint64_t key = module_code_key(guest_ram, module);
+        for (std::uint32_t pc : exact_containing) fnv(key, pc);
         if (it != linked.end() && it->second.key == key) continue;
         if (it != linked.end()) unregister(it->second);
-        gcbe_program* program = translate_module(module, key);
+        gcbe_program* program = translate_module(module, key, exact_containing);
         gcrt::register_functions(gcbe_functions(program), gcbe_function_count(program));
         Linked& l = linked[info];
         l.key = key;
@@ -376,5 +381,7 @@ void enable_module_translation(const std::string& dir, const gcbe_program* dol) 
     }
     gcrt::set_module_sync(sync);
 }
+
+void set_module_patch(ModulePatch patch) { module_patch = std::move(patch); }
 
 } // namespace gcbe
