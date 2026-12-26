@@ -6,6 +6,24 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Has Rogue Leader improved in the Endor fleet fight on RG CubeXX?
+
+**Fleet combat rose from 23.69 fps to 27.17 fps between R538 and R614.** R614 still missed the 33.33 ms deadline on 187 of 225 heavy frames. The longest single pause across the controlled flight was worse, and the audio log recorded three gaps.
+
+| Test | Fleet fps | Late fleet frames | Matched frame time | Matched FIFO wait | Flight low over 5 s | Longest flight frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Earlier build (R538) | 23.69 | 262 / 271 | 42.36 ms | 6.71 ms | 22.69 | 111.92 ms | 0 / 0 |
+| Frame overlap and shared lists (R614) | 27.17 | 187 / 225 | 36.58 ms | 1.29 ms | 24.84 | 229.55 ms | 3 / 0 |
+| Texture pages and vertex ranges (R656) | 26.73 | 258 / 297 | 37.13 ms | 1.16 ms | 25.08 | 190.30 ms | 1 / 0 |
+| Texture pages and byte comparisons (R664) | 26.08 | 419 / 454 | 38.48 ms | 0.82 ms | 24.83 | 113.63 ms | 1 / 0 |
+| Array and texture setup (R666) | 26.57 | 259 / 304 | 37.04 ms | 1.03 ms | 25.57 | 160.46 ms | 1 / 0 |
+
+Each row covers one flight with the same startup caches. Fleet figures include frames with at least 8,000 game draws. The matched columns use 12 groups of 100 draws common to all five runs. Each group has the weight of its smallest sample across runs, for a total weight of 120. The last three columns cover all player-controlled sections.
+
+R614 lets the game process part of the next frame while graphics work finishes. It also shares more unchanged command lists. Time waiting on the graphics command queue fell by 5.42 ms in the matched comparison. Other changes landed between these builds, so these runs cannot isolate the contribution of each one.
+
+R664 had the shortest queue wait and the slowest matched frames of the four newer builds. R666 had the highest five-second minimum. None of these tests sustained 30 fps in combat. The player download is unchanged.
+
 ### How close is Rogue Leader to 30 fps in Endor fleet combat?
 
 **The best of three RG CubeXX flights averaged 27.26 fps during heavy combat.** That flight averaged 32.62 fps across all player-controlled sections, with 2,082 of 6,656 frames over 33.33 ms. Each row is one flight. The fleet columns include only frames with at least 8,000 game draws.
