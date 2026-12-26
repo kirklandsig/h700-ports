@@ -6,6 +6,42 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Does copying less data improve the Endor fleet battle on RG CubeXX?
+
+**The combined build averaged 23.69 fps in the fleet battle, with 262 of 271 frames over 33.33 ms.** It averaged 31.28 fps across the full flight. Its slowest five seconds averaged 22.69 fps.
+
+All three runs used the same 416 × 312 scene, audio, controller inputs and prepared graphics data. Startup supplied 495 GL programs, 804 pipelines and 1,344 Dawn cache entries. The game compiled no new GL programs during these flights.
+
+- **prepared_control** provides the baseline with the larger startup caches.
+- **paired_transforms** uses ARM NEON for two frequent point and matrix calculations. The original routines handle unsupported inputs and check a sample of the new results.
+- **paired_references** adds references to a private copy of protected command data. The game still copies other commands and preserves their order. Across loading and flight, 285,219 references avoided 2,317,803,488 bytes of copying through the last report.
+
+At comparable fleet loads, game thread CPU time fell from 33.24 to 31.17 ms in the combined test. Waiting for the GX worker rose from 1.43 to 2.68 ms. Mean frame time changed by only 0.27 ms. One flight per build leaves that difference within plausible run variation. We have kept the player download unchanged.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared_control | 31.18 | 22.14 | 2,701 / 6,447 | 351 / 359 | 42.66 | 33.62 | 6.49 | 21.57 |
+| paired_transforms | 31.25 | 20.96 | 2,575 / 6,379 | 340 / 342 | 43.79 | 34.27 | 7.11 | 23.56 |
+| paired_references | 31.28 | 22.69 | 2,481 / 6,237 | 262 / 271 | 42.21 | 31.28 | 6.34 | 21.50 |
+
+**prepared_control** used over 33.33 ms of game thread CPU time in 176 of 359 fleet frames. The draw phase exceeded that time on 134. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,124,916 of 30,670,848 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 12.83 seconds.
+
+**paired_transforms** used over 33.33 ms of game thread CPU time in 166 of 342 fleet frames. The draw phase exceeded that time on 141. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,572,644 of 30,146,560 visibility checks through the last sample, including loading. Through the last report, 7,423 of 3,538,944 point transforms were checked against the original. Through the last report, 4,735 of 2,162,688 matrix transforms were checked against the original. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 14.67 seconds.
+
+**paired_references** used over 33.33 ms of game thread CPU time in 32 of 271 fleet frames. The draw phase exceeded that time on 18. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,551,798 of 29,884,416 visibility checks through the last sample, including loading. Through the last report, 7,295 of 3,473,408 point transforms were checked against the original. Through the last report, 4,735 of 2,162,688 matrix transforms were checked against the original. The test checked 2,229 references against the original bytes through the last report. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 10.22 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 222 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared_control | 42.48 | 33.24 | 32.38 | 6.67 | 1.43 | 21.26 | 97.19% |
+| paired_transforms | 43.74 | 34.17 | 33.32 | 7.03 | 1.33 | 22.52 | 99.29% |
+| paired_references | 42.21 | 31.17 | 30.31 | 6.42 | 2.68 | 20.44 | 97.24% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py prepared_control paired_transforms paired_references` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages prepared_control paired_transforms paired_references` for the same mix of 100-draw groups.
+
 ### Can preparing shaders prevent a one-second hitch on Endor?
 
 **The longest frame fell from 1,126.54 ms to 101.10 ms in a repeat with a larger cache.** No graphics programs compiled during the repeat. Both runs still averaged about 22 fps in the fleet battle on the RG CubeXX.
