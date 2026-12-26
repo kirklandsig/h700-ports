@@ -6,6 +6,20 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### How close is Rogue Leader to 30 fps in Endor fleet combat?
+
+**The best of three RG CubeXX flights averaged 27.26 fps during heavy combat.** That flight averaged 32.62 fps across all player-controlled sections, with 2,082 of 6,656 frames over 33.33 ms. Each row is one flight. The fleet columns include only frames with at least 8,000 game draws.
+
+| Compiler training and preloaded pipelines | Fleet fps | Late fleet frames | Matched fleet mean | Flight fps | Lowest 5 s | Longest frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fleet combat, 804 (R614) | 27.17 | 187 / 225 | 36.76 ms | 31.58 | 24.84 | 229.55 ms | 3 / 0 |
+| Fleet combat, 833 (R658) | 27.21 | 181 / 222 | 36.63 ms | 32.49 | 25.53 | 109.05 ms | 1 / 0 |
+| Mixed workloads, 804 (R660) | 27.26 | 229 / 271 | 36.70 ms | 32.62 | 26.43 | 197.08 ms | 1 / 0 |
+
+R614 and R658 ran the same executable. With 833 preloaded pipelines the longest frame fell to 109.05 ms, but the 99th percentile rose from 56.00 to 91.38 ms. R660 kept the 804-pipeline cache and used a mix of flight workloads to guide compiler optimization of 13 game modules. Its 99th percentile was 57.94 ms. Timing and audio columns on the right cover the whole controlled flight.
+
+To compare similar workloads, we grouped heavy frames into 13 common bands of 100 draws. The matched means weight each band by the smallest frame count in that band across the three flights, for a total weight of 198. Only 0.13 ms separated the three means. None sustained 30 fps, and the player download is unchanged.
+
 ### Did loading 21 more graphics pipelines prevent pauses in Endor?
 
 **No. Long frames remained in both tests on the RG CubeXX.** We compared 804 and 825 preloaded pipelines. Within each pair the game executable and the set of preloaded shader programs were identical.
