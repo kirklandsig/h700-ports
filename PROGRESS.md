@@ -6,6 +6,39 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can preparing shaders prevent a one-second hitch on Endor?
+
+**The longest frame fell from 1,126.54 ms to 101.10 ms in a repeat with a larger cache.** No graphics programs compiled during the repeat. Both runs still averaged about 22 fps in the fleet battle on the RG CubeXX.
+
+These two flights use the same executable, 416 × 312 scene, sound, controls and detail settings. The renderer tests small triangle strips against a conservative size bound. If that check is inconclusive, the original projection code decides what to draw.
+
+| Startup data | GL programs supplied | Dawn entries | Pipelines built | Startup time | Low 1 s | Longest frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| projection_test | 468 | 1,302 | 774 | 4.4 s | 0.89 fps | 1,126.54 ms |
+| projection_prepared | 495 | 1,344 | 804 | 4.6 s | 19.51 fps | 101.10 ms |
+
+The first run recorded an 886.1 ms program compilation. Its worst interval included 1,061.35 ms in graphics submission and occurred at 6,338 draws. It counts toward the full flight, below the 8,000-draw cutoff for the fleet comparison. The larger set includes the missing program. All three cache inputs changed together, so this pair cannot separate their individual effects.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| projection_test | 30.83 | 18.49 | 2,493 / 6,294 | 268 / 269 | 44.89 | 34.61 | 7.75 | 22.50 |
+| projection_prepared | 30.60 | 20.76 | 2,722 / 6,346 | 544 / 545 | 45.62 | 37.29 | 5.70 | 20.99 |
+
+**projection_test** used over 33.33 ms of game thread CPU time in 197 of 269 fleet frames. The draw phase exceeded that time on 143. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,551,734 of 28,835,840 visibility checks through the last sample, including loading. The bounded projection test accepted 7,970,411 of 20,185,088 eligible strips and checked 16,589 decisions against the original code. The last cache report recorded 1 additional program compilation. The longest unbroken sequence of late frames lasted 18.84 seconds.
+
+**projection_prepared** used over 33.33 ms of game thread CPU time in 480 of 545 fleet frames. The draw phase exceeded that time on 421. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,993,932 of 30,408,704 visibility checks through the last sample, including loading. The bounded projection test accepted 8,827,269 of 21,757,952 eligible strips and checked 18,262 decisions against the original code. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 16.12 seconds.
+
+**Fleet frames at similar draw counts.** The two flights shared 12 groups of 100 draws each, with a total weight of 262 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| projection_test | 44.89 | 34.62 | 33.75 | 7.74 | 1.49 | 21.34 | 99.62% |
+| projection_prepared | 45.17 | 36.11 | 35.25 | 6.25 | 1.71 | 20.98 | 99.66% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py projection_test projection_prepared` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages projection_test projection_prepared` for the same mix of 100-draw groups.
+
 ### Does caching vertex bounds keep the Endor fleet fight at 30 fps?
 
 The vertex bounds test averaged 31.52 fps across the full flight. During the fleet battle, 291 of 297 frames with at least 8,000 draws missed the 33.33 ms deadline. The slowest five seconds averaged 22.81 fps.
