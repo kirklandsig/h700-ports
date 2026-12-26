@@ -6,6 +6,20 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Does a third uniform buffer help Rogue Leader on the RG CubeXX?
+
+Three buffers cut the longest measured upload from 81.38 ms to 6.46 ms in these Battle of Endor tests. The full flight averaged **33.73 fps** and its slowest five seconds averaged **24.43 fps**. In the fleet fight, 215 of 237 frames still missed the 30 fps deadline. The player build is unchanged.
+
+| Uniform buffers | Longest upload | Submissions over 60 ms | Flight fps | Late flight frames | Flight p99 | Fleet fps | Late fleet frames |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 81.38 ms | 38 | 32.24 | 2273 / 6462 | 53.24 ms | 25.75 | 247 / 270 |
+| 3 | 6.46 ms | 0 | 33.73 | 1978 / 6932 | 45.64 ms | 25.84 | 215 / 237 |
+| 4 | 6.08 ms | 2 | 30.86 | 2666 / 5926 | 50.78 ms | 25.33 | 260 / 281 |
+
+Each run used the same two geometry buffers per stream. Each extra uniform buffer costs 12 MiB. The probe timed writes of at least 4 KiB. All three runs recorded zero audio gaps and zero dropped audio blocks during the controlled flight.
+
+The two and four buffer runs are the same measurements reported below. Each configuration has only one flight. For a closer comparison, we grouped fleet frames with at least 8,000 incoming draws into bands of 100 draws. Weighting each of the 13 shared bands by its smallest sample gave an effective sample of 190 frames. Mean frame times were 38.60, 38.84 and 39.56 ms respectively. The game thread alone used 33.32 ms of CPU time with three buffers, leaving little room for waits within a 33.33 ms frame.
+
 ### What improved Rogue Leader frame pacing in the Battle of Endor?
 
 **The best run averaged 26.89 fps in the fleet fight on the RG CubeXX.** It averaged 32.42 fps over the controlled flight. Even in that run, 189 of 227 fleet frames took longer than 33.33 ms. The player download is unchanged.
