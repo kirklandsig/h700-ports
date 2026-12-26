@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### How much does reusing larger display lists help in the Endor fleet fight?
+
+**Rogue Leader reached 27.17 fps in the fleet fight on the RG CubeXX.** Even on that flight, 187 of 225 fleet frames took longer than 33.33 ms. The player build is unchanged.
+
+The game sends lists of drawing commands to a worker. We tested keeping unchanged lists up to 256 KiB instead of 64 KiB. The worker can keep using its own copy while the game updates memory. Once the game writes to a watched page, later commands use the normal copy path.
+
+| List limit | Uniform buffers | Fleet fps | Late fleet frames | Flight fps | Lowest 5 s | Flight p99 | Peak frame | Audio gaps / drops |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 KiB | 2 | 26.89 | 189 / 227 | 32.42 | 24.28 fps | 54.65 ms | 208.20 ms | 2 / 0 |
+| 256 KiB | 2 | 27.17 | 187 / 225 | 31.58 | 24.84 fps | 56.00 ms | 229.55 ms | 3 / 0 |
+| 64 KiB | 3 | 25.84 | 215 / 237 | 33.73 | 24.43 fps | 45.64 ms | 99.24 ms | 0 / 0 |
+| 256 KiB | 3 | 25.92 | 356 / 404 | 32.05 | 24.50 fps | 46.92 ms | 185.87 ms | 0 / 0 |
+
+The two 64 KiB rows reuse the earlier measurements below. Each row represents one flight. The three-buffer runs also timed uploads. Across 13 shared bands of 100 incoming draws at 8,000 draws or more, weighted by the smallest sample in each band, the effective sample was 166 frames. Mean frame times in table order were 36.84, 36.42, 38.87 and 38.18 ms. Those small differences need repeat tests.
+
+In the last row, no measured buffer write of at least 4 KiB took longer than 5.34 ms. Three graphics submissions still took over 60 ms. None of those three contained a measured buffer write lasting 3 ms or longer.
+
 ### Does a third uniform buffer help Rogue Leader on the RG CubeXX?
 
 Three buffers cut the longest measured upload from 81.38 ms to 6.46 ms in these Battle of Endor tests. The full flight averaged **33.73 fps** and its slowest five seconds averaged **24.43 fps**. In the fleet fight, 215 of 237 frames still missed the 30 fps deadline. The player build is unchanged.
