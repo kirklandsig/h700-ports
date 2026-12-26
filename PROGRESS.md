@@ -6,6 +6,38 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Does reserving geometry storage for battle improve Endor frame pacing?
+
+Reserving space for busy scenes more than doubled the share of repeated attribute bytes that the renderer could reuse. At comparable fleet loads, submission took 3.85 ms less CPU time, but the wait for the command queue grew by 0.85 ms. The mean frame interval went from 42.74 to 43.29 ms. Storing merged vertex groups instead took 44.61 ms. Both experiments missed 30 fps on over 99% of matched frames.
+
+The RG CubeXX used a 416×312 scene, sound and 468 prepared graphics programs. Both experiments keep 2 MiB per graphics stream for repeat requests. They start storing data when at least eight of the last twelve frames each have 1 MiB of storage requests, at least 448 draw calls and at least 1,700 calls including merges. A byte comparison must succeed before reuse.
+
+- **late_arrays** stores indexed attributes. It reused 88.99% of eligible bytes in busy windows, up from 30.70% with **resident_arrays**.
+- **late_vertices** stores final groups of vertices after consecutive draws have merged. It reused 34.95% of eligible bytes in busy windows.
+
+Reuse counts cover complete 60-frame windows averaging at least 8,000 raw draws. The three runs contributed 300, 360 and 420 frames respectively. A byte can be requested several times. The fleet columns below instead count individual frames with at least 8,000 raw draws.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| late_arrays | 31.52 | 21.46 | 2,548 / 6,382 | 287 / 288 | 43.34 | 32.13 | 8.09 | 18.88 |
+| late_vertices | 30.45 | 19.80 | 2,725 / 6,286 | 467 / 467 | 45.36 | 34.49 | 6.94 | 20.46 |
+
+**late_arrays** used over 33.33 ms of game thread CPU time in 79 of 288 fleet frames. The draw phase exceeded that time on 60. Audio gaps totaled 2 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,184,531 of 29,622,272 visibility checks through the last sample, including loading. Through frame 9,060, 518,456 of 643,199 eligible requests matched stored data. They accounted for 83.98% of requested bytes after activation. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 12.90 seconds.
+
+**late_vertices** used over 33.33 ms of game thread CPU time in 256 of 467 fleet frames. The draw phase exceeded that time on 218. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,293,204 of 30,670,848 visibility checks through the last sample, including loading. Through frame 8,940, 106,698 of 231,584 eligible requests matched stored data. They accounted for 39.10% of requested bytes after activation. All 34,808 sampled vertex groups matched their original bytes. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 14.87 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 260 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 42.74 | 32.88 | 32.04 | 7.16 | 1.54 | 21.79 | 98.77% |
+| late_arrays | 43.29 | 32.15 | 31.31 | 8.01 | 1.26 | 17.94 | 99.63% |
+| late_vertices | 44.61 | 33.77 | 32.87 | 6.89 | 1.40 | 19.17 | 100.00% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py late_arrays late_vertices` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages profile_batches late_arrays late_vertices` for the same mix of 100-draw groups.
+
 ### Can reusing geometry uploads speed up the Endor fleet fight?
 
 Neither change held 30 fps. Across comparable fleet loads, rotating upload buffers saved 3.26 ms of submission CPU time, but the mean frame interval grew from 42.88 to 45.00 ms. Keeping attribute arrays resident brought the mean to 43.39 ms. More than 97% of those frames missed the deadline in all three runs.
