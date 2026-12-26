@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### What improved Rogue Leader frame pacing in the Battle of Endor?
+
+**The best run averaged 26.89 fps in the fleet fight on the RG CubeXX.** It averaged 32.42 fps over the controlled flight. Even in that run, 189 of 227 fleet frames took longer than 33.33 ms. The player download is unchanged.
+
+The renderer now records which geometry arrays are active at the start of a frame and when a binding changes. It can use this information when the game moves on to the next frame. The two timed upload tests used this same change. They kept two sets of geometry and index data while rotating through four or two buffers for shader settings.
+
+| Endor run | Fleet fps | Late fleet frames | Copy time per fleet frame | Flight fps | Lowest 5 s | Flight p99 | Longest frame | Audio gaps / dropped blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous run | 25.67 | 258 / 300 | 0.51 ms | 31.61 | 22.67 fps | 73.18 ms | 244.27 ms | 0 / 0 |
+| Track array changes | 26.89 | 189 / 227 | 0.55 ms | 32.42 | 24.28 fps | 54.65 ms | 208.20 ms | 2 / 0 |
+| Timed uploads, four buffers | 25.33 | 260 / 281 | 1.55 ms | 30.86 | 24.50 fps | 50.78 ms | 188.34 ms | 0 / 0 |
+| Timed uploads, two buffers | 25.75 | 247 / 270 | 1.42 ms | 32.24 | 25.23 fps | 53.24 ms | 166.89 ms | 0 / 0 |
+
+Fleet frames have at least 8,000 incoming draws. All 1,106,626 checked reads fell within the recorded ranges across the four samples. Matching load across 12 shared groups of 100 draws, weighted by the smallest sample in each group, gives an effective weight of 158 frames. The first two runs averaged 38.87 and 36.99 ms per frame. Time on the game thread CPU was almost identical at 32.41 and 32.42 ms, while its wait for graphics fell from 4.48 to 2.78 ms. The runs varied in scene timing and the amount of data copied.
+
+With two buffers, 36 of the 38 graphics submissions over 60 ms contained a slow write matching the size of that frame's shader settings. The longest measured write took 81.38 ms. With four buffers, the longest measured write took 6.08 ms. These timings cover uploads of at least 4 KiB. The long writes occurred outside the fleet sample. Four buffers used an extra 24 MiB and the fleet average was lower, so that change remains experimental.
+
 ### Can Rogue Leader keep 30 fps in the Endor fleet battle?
 
 **The fastest of four RG CubeXX tests averaged 25.75 fps in the fleet battle.** Its full flight averaged 32.41 fps, but 220 of 240 fleet frames took longer than 33.33 ms. The player download is unchanged.
