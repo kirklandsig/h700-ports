@@ -6,6 +6,38 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Does caching vertex bounds keep the Endor fleet fight at 30 fps?
+
+The vertex bounds test averaged 31.52 fps across the full flight. During the fleet battle, 291 of 297 frames with at least 8,000 draws missed the 33.33 ms deadline. The slowest five seconds averaged 22.81 fps.
+
+Both RG CubeXX tests use the protected display lists from **repeat_lists** with the standard 416 × 312 scene, sound and 468 prepared graphics programs. The game still submits every draw in order and waits at the same synchronization points.
+
+- **decoded_lists** remembers the draw count and vertex count for lists containing only draws with a single vertex format and padding. The game checks that the list remains protected and the vertex stride matches.
+- **cached_bounds** stores the largest index for each vertex array in the private copy of a draw. It checks the current layout, buffer size and stride, repeating the scan when necessary.
+
+At comparable fleet loads, the two tests cut submission CPU time by 2.53 and 2.75 ms relative to **profile_batches**. Overall frame time improved by just 0.35 and 0.09 ms. These are individual runs, so differences this small may be run variation. The reuse counters include loading.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| decoded_lists | 30.64 | 21.57 | 2,590 / 6,153 | 248 / 251 | 41.95 | 30.77 | 6.00 | 20.09 |
+| cached_bounds | 31.52 | 22.81 | 2,538 / 6,411 | 291 / 297 | 42.59 | 31.49 | 7.09 | 19.81 |
+
+**decoded_lists** used over 33.33 ms of game thread CPU time in 20 of 251 fleet frames. The draw phase exceeded that time on 11. Audio gaps totaled 9 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,557,124 of 30,932,992 visibility checks through the last sample, including loading. The game thread reused 297,249 of 299,194 eligible lists through the last sample, covering 12,329,212 draws. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 11.66 seconds.
+
+**cached_bounds** used over 33.33 ms of game thread CPU time in 52 of 297 fleet frames. The draw phase exceeded that time on 26. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,207,901 of 30,670,848 visibility checks through the last sample, including loading. The graphics worker reused index bounds for 11,844,859 of 13,631,488 eligible draws through the last sample, covering 262,444,636 vertices. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 9.99 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 224 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 42.44 | 32.73 | 31.90 | 7.02 | 1.54 | 21.68 | 98.10% |
+| decoded_lists | 42.09 | 30.74 | 29.89 | 6.06 | 4.21 | 19.15 | 98.96% |
+| cached_bounds | 42.35 | 31.35 | 30.47 | 7.01 | 2.70 | 18.93 | 97.93% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py decoded_lists cached_bounds` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages profile_batches decoded_lists cached_bounds` for the same mix of 100-draw groups.
+
 ### Can reusing display lists keep Rogue Leader at 30 fps during the Endor fleet battle?
 
 Rechecking lists that first appeared during loading saved 54.54% of eligible copy traffic. At similar fleet loads the game thread used 1.97 ms less CPU time per frame than **profile_batches**. The wait for the graphics worker rose by 2.17 ms. The mean frame interval improved from 42.69 to 41.49 ms, but 96.37% of matched fleet frames still missed 30 fps.
