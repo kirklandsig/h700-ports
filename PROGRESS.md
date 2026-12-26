@@ -6,6 +6,36 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can reusing geometry uploads speed up the Endor fleet fight?
+
+Neither change held 30 fps. Across comparable fleet loads, rotating upload buffers saved 3.26 ms of submission CPU time, but the mean frame interval grew from 42.88 to 45.00 ms. Keeping attribute arrays resident brought the mean to 43.39 ms. More than 97% of those frames missed the deadline in all three runs.
+
+Both trials used the original RG CubeXX, a 416×312 scene, sound, 468 prepared graphics programs and the same controls as **profile_batches**.
+
+- **stream_rows** uses six rotating pixel buffers for large transfers, including row ranges that begin partway down a texture. A transfer must cover at least 128 complete rows. The driver controls buffer synchronization.
+- **resident_arrays** keeps a copy of repeated attribute arrays in 2 MiB of extra space per graphics stream. It compares every byte before reusing an address. New data still goes through the original upload path until a complete set of rows is ready.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| stream_rows | 29.38 | 21.76 | 2,751 / 5,754 | 332 / 334 | 44.93 | 33.20 | 8.22 | 20.39 |
+| resident_arrays | 31.15 | 22.01 | 2,445 / 6,297 | 339 / 347 | 43.42 | 33.19 | 7.66 | 21.97 |
+
+**stream_rows** used over 33.33 ms of game thread CPU time in 136 of 334 fleet frames. The draw phase exceeded that time on 97. Audio gaps totaled 5 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,791,781 of 30,932,992 visibility checks through the last sample, including loading. The last transfer sample recorded 3,073 uploads with no reported failures. A separate sample counted 2,021 buffer reuses in the first 2,049 uploads. The last cache report recorded 5 additional program compilations. The longest unbroken sequence of late frames lasted 11.17 seconds.
+
+**resident_arrays** used over 33.33 ms of game thread CPU time in 137 of 347 fleet frames. The draw phase exceeded that time on 111. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 20,725,474 of 29,097,984 visibility checks through the last sample, including loading. Through frame 9,060, 494,862 of 992,071 eligible array requests matched stored data. That covers 27.43% of the requested bytes. Multiple requests can refer to one allocation, so this percentage measures reuse and does not establish how much traffic the GPU avoided. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 12.62 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 275 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 42.88 | 33.09 | 32.25 | 7.16 | 1.44 | 21.56 | 98.65% |
+| stream_rows | 45.00 | 33.26 | 32.38 | 8.25 | 2.23 | 18.30 | 99.35% |
+| resident_arrays | 43.39 | 33.18 | 32.33 | 7.69 | 1.43 | 21.08 | 97.31% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py stream_rows resident_arrays` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages profile_batches stream_rows resident_arrays` for the same mix of 100-draw groups.
+
 ### Can smaller vertex arrays keep the Endor fleet fight at 30 fps?
 
 **Smaller arrays reduced the time spent submitting graphics commands. The fleet still dropped below 30 fps.** At similar draw counts, **index_growth** used 19.03 ms of submission CPU time per frame against 21.53 ms for the control. The game spent more time waiting for the graphics bridge. The frame interval changed from 42.61 to 42.41 ms, and 99.61% of the matched frames missed the deadline in the new run. These stages overlap, so their durations cannot be added together.
