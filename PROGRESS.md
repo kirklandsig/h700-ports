@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Did loading 21 more graphics pipelines prevent pauses in Endor?
+
+**No. Long frames remained in both tests on the RG CubeXX.** We compared 804 and 825 preloaded pipelines. Within each pair the game executable and the set of preloaded shader programs were identical.
+
+| Configuration and pipeline count | Fleet fps | Late fleet frames | Matched fleet mean | Flight fps | Lowest 5 s | Longest frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cache tracing, 804 (R630) | 26.22 | 205 / 231 | 38.06 ms | 31.39 | 25.59 | 163.08 ms | 0 / 0 |
+| Cache tracing, 825 (R632) | 25.41 | 368 / 389 | 38.78 ms | 30.60 | 22.40 | 174.72 ms | 5 / 0 |
+| Three buffers, 804 (R618) | 25.92 | 356 / 404 | 38.29 ms | 32.05 | 24.50 | 185.87 ms | 0 / 0 |
+| Three buffers, 825 (R636) | 26.18 | 309 / 347 | 37.94 ms | 33.19 | 25.11 | 63.71 ms | 0 / 0 |
+
+In R630, two frames lasting 163.08 and 162.19 ms overlapped graphics cache misses for 118.09 and 125.99 ms. With the larger cache in R632, two other frames lasted 171.25 and 174.72 ms. They overlapped misses for 116.72 and 121.68 ms. All four frames had fewer than 8,000 draws. These measurements show when the work happened. They cannot tell us how long it blocked the game.
+
+R618 and R636 used three buffers for shader parameters. Their longest controlled frame fell from 185.87 ms to 63.71 ms with the larger cache, but 309 of 347 fleet frames still ran late. Each row is one controlled flight. The late counts cover fleet frames with at least 8,000 draws and a 33.33 ms budget. The matched means use 13 common bands of 100 draws weighted by the smallest frame count in each band, with total weight 205. Flight timing and audio columns cover all controlled play. The player download is unchanged.
+
 ### Can Rogue Leader queue texture copies and keep 30 fps in Endor?
 
 **All four flights had late frames in fleet combat on the RG CubeXX.** We tested two changes separately and together. One lets the graphics worker queue a copy when the command cannot update the display. The other keeps unchanged memory pages available to that worker across frames. The game still waits for display copies and synchronization commands.
