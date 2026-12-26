@@ -6,6 +6,38 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Can reusing display lists keep Rogue Leader at 30 fps during the Endor fleet battle?
+
+Rechecking lists that first appeared during loading saved 54.54% of eligible copy traffic. At similar fleet loads the game thread used 1.97 ms less CPU time per frame than **profile_batches**. The wait for the graphics worker rose by 2.17 ms. The mean frame interval improved from 42.69 to 41.49 ms, but 96.37% of matched fleet frames still missed 30 fps.
+
+The RG CubeXX rendered the 416 × 312 scene with sound and 468 prepared graphics programs. Both trials pass a reference to an immutable copy of a repeated command list when the original pages are still protected against writes. Other commands still go through the usual queue. The game still waits for the graphics worker at synchronization points.
+
+- **held_lists** records lists seen repeatedly in flight.
+- **repeat_lists** also retries lists seen during loading and uses a larger lookup table.
+
+The reuse counters include loading. The fleet columns count frames with at least 8,000 raw draws.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| held_lists | 30.34 | 22.43 | 2,623 / 6,071 | 222 / 227 | 41.95 | 32.03 | 5.43 | 22.49 |
+| repeat_lists | 30.42 | 23.08 | 2,647 / 5,840 | 256 / 263 | 41.65 | 30.77 | 5.98 | 20.49 |
+
+**held_lists** used over 33.33 ms of game thread CPU time in 35 of 227 fleet frames. The draw phase exceeded that time on 21. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,084,770 of 30,408,704 visibility checks through the last sample, including loading. Through the last sample, 185,683 of 2,490,368 requests used the stored list. That saved 1,299,727,808 of 4,725,431,520 eligible bytes (27.50%). All 1,451 sampled lists matched the original bytes. The last cache report recorded 2 additional program compilations. The longest unbroken sequence of late frames lasted 17.52 seconds.
+
+**repeat_lists** used over 33.33 ms of game thread CPU time in 21 of 263 fleet frames. The draw phase exceeded that time on 9. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 23,098,225 of 31,457,280 visibility checks through the last sample, including loading. Through the last sample, 321,751 of 2,490,368 requests used the stored list. That saved 2,617,463,744 of 4,799,358,496 eligible bytes (54.54%). All 2,514 sampled lists matched the original bytes. The last cache report recorded 3 additional program compilations. The longest unbroken sequence of late frames lasted 12.37 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 188 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| profile_batches | 42.69 | 32.73 | 31.89 | 7.26 | 1.53 | 21.83 | 99.00% |
+| held_lists | 41.90 | 31.92 | 31.10 | 5.41 | 2.64 | 21.40 | 97.54% |
+| repeat_lists | 41.49 | 30.76 | 29.92 | 5.94 | 3.70 | 19.66 | 96.37% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py held_lists repeat_lists` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages profile_batches held_lists repeat_lists` for the same mix of 100-draw groups.
+
 ### How much would it cost to copy Endor graphics data before the game reuses it?
 
 Moving work off the game thread means keeping the renderer’s inputs valid after the game starts changing memory again. In fleet combat on the RG CubeXX, copying all the textures took **14.30 ms** per sampled frame. Keeping a private copy of unchanged pages brought that cost down to **1.59 ms**. The game still waited for the renderer in every test.
