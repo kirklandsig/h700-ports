@@ -4,6 +4,25 @@ Dated updates on the work in progress, newest first. Handheld figures are from o
 The CPU targets 1.5 GHz and can slow down under sustained load. We label PC measurements and fixed tests.
 The [games table](README.md#games) lists releases and playable development builds.
 
+## 2026-12-26
+
+### Can Rogue Leader keep 30 fps in the Endor fleet battle?
+
+**The fastest of four RG CubeXX tests averaged 25.75 fps in the fleet battle.** Its full flight averaged 32.41 fps, but 220 of 240 fleet frames took longer than 33.33 ms. The player download is unchanged.
+
+The game can start preparing the next frame while the graphics workers finish the previous one. To keep both frames consistent, the first test copied the data the workers might still read. The second reused protected memory when the underlying bytes had stayed unchanged. The third test added paired transforms and reused command lengths. The fourth also passed protected command lists by reference.
+
+| Test | Fleet fps | Late fleet frames | Copy time per fleet frame | Flight fps | Lowest 5 s | Flight p99 | Longest frame | Audio gaps / dropped blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Overlap | 24.25 | 225 / 227 | 2.93 ms | 29.90 | 23.54 fps | 59.22 ms | 193.26 ms | 1 / 0 |
+| + Protected arrays | 25.75 | 220 / 240 | 0.53 ms | 32.41 | 25.33 fps | 54.30 ms | 172.85 ms | 1 / 0 |
+| + Paired transforms and lengths | 25.17 | 222 / 232 | 1.54 ms | 31.98 | 24.30 fps | 54.58 ms | 166.73 ms | 0 / 0 |
+| + Command references | 25.67 | 258 / 300 | 0.51 ms | 31.61 | 22.67 fps | 73.18 ms | 244.27 ms | 0 / 0 |
+
+Each row covers one controller run using the same 416 × 312 scene settings, 804 prepared pipelines and 495 cached GL programs. Flight measurements use consecutive presentations while the player has control. Each rolling five-second window stays within one continuous segment. Fleet frames have at least 8,000 raw draws. All 810,822 checked fleet reads fell within the recorded memory ranges. This checks coverage only.
+
+At comparable loads, the first and last tests averaged 41.01 and 38.57 ms per frame. That comparison weights 11 shared groups of 100 draws by the smallest sample in each group, for a total weight of 173. In those same groups in the last test, the game thread spent 32.43 ms on the CPU and waited 4.51 ms for the graphics worker on average. The two longest stalls in that flight occurred outside the fleet sample. Graphics submission took 209 and 137 ms on those frames. Reducing those stalls and the steady cost of fleet frames are separate priorities.
+
 ## 2026-12-25
 
 ### Does reusing command lengths help Rogue Leader on the RG CubeXX?
