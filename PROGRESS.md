@@ -6,6 +6,20 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Do more cached programs or faster index scans smooth out Endor?
+
+Neither test sustained 30 fps in the fleet battle. R658 and R690 used the same executable and 833 graphics pipelines. R690 added four previously observed programs to the startup cache. Both flights reported zero new compilations and zero omitted draws.
+
+| Rogue Leader on RG CubeXX | Full flight fps | Lowest 5 s | Longest pause | Fleet fps | Late fleet frames |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R658, 495 cached programs | 32.49 | 25.53 | 109.05 ms | 27.21 | 181 / 222 |
+| R690, 499 cached programs | 32.53 | 24.39 | 141.10 ms | 26.69 | 273 / 325 |
+| R688, vectorized index scan | 31.21 | 24.52 | 189.84 ms | 25.54 | 306 / 331 |
+
+The longest R690 pause came outside the fleet sample. The render thread spent 133.42 ms submitting that frame but used only 15.64 ms of CPU time. Finding what held up submission is the next step.
+
+R688 used the original R614 startup data. Its vectorized path handled 45.88% of the measured scan calls. Across 13 shared groups of 100 draws, fleet frames took 38.44 ms on R688 versus 36.76 and 36.78 ms on the two control flights. Each group was weighted by its smallest count across the three flights (total weight 198). The player build is unchanged.
+
 ### Does the Endor fleet battle run at 30 fps on the RG CubeXX?
 
 **The same build averaged 27.17 and 27.11 fps in heavy combat.** Both full flights averaged above 30 fps, but roughly four in five fleet frames missed the 33.33 ms deadline. The two tests used identical game executables, controller inputs and startup caches.
