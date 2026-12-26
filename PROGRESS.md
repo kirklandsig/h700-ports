@@ -6,6 +6,19 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Did more command reuse keep Rogue Leader at 30 fps in Endor?
+
+**The fleet fight still fell below 30 fps on all four RG CubeXX flights.** One change let the renderer reuse drawing commands when the vertex sizes still matched. It passed 1,891 runtime checks and reused 108,021 more lists by the last counter sample. That run still took 37.77 ms per frame at comparable draw counts. The player build is unchanged.
+
+| Change from the 256 KiB, two-buffer setup | Fleet fps | Late fleet frames | Flight fps | Lowest 5 s | Flight p99 | Peak frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference flight from the table below | 27.17 | 187 / 225 | 31.58 | 24.84 fps | 56.00 ms | 229.55 ms | 3 / 0 |
+| Faster matrix and point operations in local memory | 25.15 | 340 / 358 | 31.95 | 23.95 fps | 51.67 ms | 113.69 ms | 0 / 0 |
+| Keep frequently read pages available to the renderer | 26.50 | 254 / 283 | 31.95 | 24.60 fps | 82.56 ms | 180.32 ms | 2 / 0 |
+| Reuse lists with matching vertex sizes | 26.29 | 256 / 278 | 30.09 | 24.31 fps | 60.67 ms | 109.12 ms | 1 / 0 |
+
+Each row covers one flight. Fleet frames have at least 8,000 incoming draws. Late frames exceed 1/30 second. To compare similar workloads, we grouped fleet frames in bands of 100 draws and weighted each band by its smallest count across the four flights. The 12 common bands had a combined weight of 151 frames. Mean frame times in table order were 36.91, 39.30, 37.62 and 37.77 ms. Enemy positions and effects can still vary within each band.
+
 ### How much does reusing larger display lists help in the Endor fleet fight?
 
 **Rogue Leader reached 27.17 fps in the fleet fight on the RG CubeXX.** Even on that flight, 187 of 225 fleet frames took longer than 33.33 ms. The player build is unchanged.
