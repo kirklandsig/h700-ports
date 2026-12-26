@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Does a third upload buffer fix stuttering in Rogue Leader on the RG CubeXX?
+
+**With a third buffer, one full flight had no pauses over 100 ms. Heavy combat still slowed below 30 fps.** We timed Endor from the start of controlled play, and counted a fleet frame whenever the game issued at least 8,000 draws. A frame is late if it takes longer than 1/30 second.
+
+| Endor test | Full flight fps | Lowest 5 s | Longest frame | Over 100 ms | Fleet fps | Late fleet frames | Matched fleet time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two buffers (R692) | 32.10 | 25.08 | 113.76 ms | 17 | 27.42 | 178 / 222 | 36.39 ms |
+| Same build again (R696) | 33.33 | 26.40 | 198.49 ms | 9 | 27.27 | 173 / 221 | 36.56 ms |
+| Three buffers (R698) | 32.92 | 24.22 | 73.45 ms | 0 | 25.97 | 344 / 386 | 38.57 ms |
+| Two or three buffers (R700) | 31.35 | 23.09 | 193.53 ms | 5 | 26.05 | 229 / 260 | 38.47 ms |
+
+The two-buffer build combines faster index scans with reuse of unchanged textures within a frame. R692 and R696 used the same executable. All four flights used the same startup data and graphics settings. The last column compares 14 shared groups of 100 draws each, weighted by the smallest number of frames in each group (total weight 175).
+
+A separate two-buffer timing run (R694) found 54 frames longer than 60 ms where submission spent over 30 ms off the CPU. In every case, a single graphics buffer upload lasted at least 80% of that wait. The longest pause in that run had a different cause. The render thread used over 140 ms of CPU time.
+
+R700 switched to two uniform buffers after frames with at least 7,400 draws and used three elsewhere. It chose two for 259 of 260 fleet frames and recorded 0 frames with an upload over 30 ms during controlled play. Fleet speed stayed close to the three-buffer result, and a 193.53 ms pause outside the fleet fight included 138.88 ms of CPU work on the render thread. The player build is unchanged.
+
 ### Do more cached programs or faster index scans smooth out Endor?
 
 Neither test sustained 30 fps in the fleet battle. R658 and R690 used the same executable and 833 graphics pipelines. R690 added four previously observed programs to the startup cache. Both flights reported zero new compilations and zero omitted draws.
