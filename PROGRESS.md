@@ -6,6 +6,19 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Does the Endor fleet battle run at 30 fps on the RG CubeXX?
+
+**The same build averaged 27.17 and 27.11 fps in heavy combat.** Both full flights averaged above 30 fps, but roughly four in five fleet frames missed the 33.33 ms deadline. The two tests used identical game executables, controller inputs and startup caches.
+
+| Flight | Full flight fps | Lowest 5 s | Fleet fps | Late fleet frames | Slowest fleet frame | Matched frame time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R614 | 31.58 | 24.84 | 27.17 | 187 / 225 | 69.43 ms | 36.81 ms |
+| R678 repeat | 32.25 | 25.76 | 27.11 | 191 / 239 | 64.11 ms | 36.87 ms |
+
+The fleet sample includes every controlled frame with at least 8,000 game draws. The last column compares 13 shared groups of 100 draws, weighted by the smaller frame count in each group (total weight 203). The lowest five-second rate covers the full controlled flight.
+
+The worst pauses occurred elsewhere during play. One frame took 229.55 ms on the first flight and another took 209.03 ms on the repeat. The render thread used 175.44 and 146.49 ms of CPU time respectively to submit those frames. Both the sustained combat slowdown and the isolated pauses still need work.
+
 ### Did shorter memory lookups help Rogue Leader in the Endor fleet battle?
 
 **R674 had the best five-second minimum of these four flights. R614 was still faster in heavy combat.** R614 took 36.68 ms per frame at comparable draw counts. The 30 fps budget is 33.33 ms, and the slowest frames need larger improvements.
