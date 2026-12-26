@@ -6,6 +6,31 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### How much would it cost to copy Endor graphics data before the game reuses it?
+
+Moving work off the game thread means keeping the renderer’s inputs valid after the game starts changing memory again. In fleet combat on the RG CubeXX, copying all the textures took **14.30 ms** per sampled frame. Keeping a private copy of unchanged pages brought that cost down to **1.59 ms**. The game still waited for the renderer in every test.
+
+These numbers measure the added work. The tests kept the game’s actual memory reads, draw order and synchronization in place. They used one frame in twelve for each of three modes. The first recorded the ranges, the second also copied geometry and palettes, and the third added textures. Only frames with at least 8,000 draws during controlled flight and a single draw completion signal are included.
+
+| Run and mode | Frames | Mean draws | Geometry ms | Textures ms | Final queue wait ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Copy all, record only | 30 | 8,691 | 0.07 | 0.01 | 5.67 |
+| Copy all, geometry and palettes | 29 | 8,695 | 2.29 | 0.01 | 3.00 |
+| Copy all, including textures | 28 | 8,701 | 2.24 | 14.30 | 1.65 |
+| Reuse pages, record only | 23 | 8,628 | 0.12 | 0.01 | 4.33 |
+| Reuse pages, geometry and palettes | 22 | 8,632 | 2.62 | 0.01 | 2.08 |
+| Reuse pages, including textures | 23 | 8,694 | 2.44 | 1.59 | 1.36 |
+
+With reuse enabled, 8,055 of 8,795 KiB of texture ranges on the average fleet sample already had an unchanged copy. Only pages that remained protected qualified. A write permanently disqualified the affected page. Sampled byte comparisons found zero mismatches across the run.
+
+The queue can get shorter because copying delays the game thread. For example, in the second run the mean wait for the graphics bridge rose from 5.58 to 9.28 ms as the final queue wait fell. The timings overlap. A full implementation still needs a separate test of frame pacing, audio and input response.
+
+Run the following command from the repository root to recalculate the table from [the recorded intervals](docs/endor-capture.csv).
+
+~~~sh
+python -B docs/endor_capture.py
+~~~
+
 ### Does reserving geometry storage for battle improve Endor frame pacing?
 
 Reserving space for busy scenes more than doubled the share of repeated attribute bytes that the renderer could reuse. At comparable fleet loads, submission took 3.85 ms less CPU time, but the wait for the command queue grew by 0.85 ms. The mean frame interval went from 42.74 to 43.29 ms. Storing merged vertex groups instead took 44.61 ms. Both experiments missed 30 fps on over 99% of matched frames.
