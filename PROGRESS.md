@@ -6,6 +6,40 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-25
 
+### Does reusing command lengths help Rogue Leader on the RG CubeXX?
+
+**The Endor fleet battle averaged 24.36 fps with command length reuse, up from 23.69 fps with the same renderer scanning every list.** Only 4 of 221 fleet frames met the 33.33 ms deadline. The 32.34 fps whole-flight average includes lighter scenes. The player download is unchanged.
+
+The **command_lengths** build starts with **paired_references** and reuses the length of a complete graphics command list when its bytes are protected, the input configuration matches and there are no side effects to replay in the scanner. The renderer still receives the commands in order. Through the last report, including loading, 285,245 of 655,360 lists used this path. The scanner repeated 4,762 of those checks independently.
+
+All three runs used the same controller routine, 416 × 312 scene, audio, 495 prepared GL programs and 804 pipelines. The two reference flights are the ones used in the earlier paired transform tests. No new GL programs compiled in any of these runs. The new flight logged one audio gap and zero dropped blocks.
+
+At similar draw counts, **command_lengths** reduced game thread CPU time from 31.16 to 30.41 ms and graphics submission CPU time from 20.47 to 18.72 ms. Waiting for the GX worker rose from 2.77 to 4.04 ms. These costs can overlap. Frame time fell from 42.05 to 41.15 ms, while the share of late frames rose from 96.57% to 98.23%. One flight per build leaves the size of the gain uncertain.
+
+| Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared_control | 31.18 | 22.14 | 2,701 / 6,447 | 351 / 359 | 42.66 | 33.62 | 6.49 | 21.57 |
+| paired_references | 31.28 | 22.69 | 2,481 / 6,237 | 262 / 271 | 42.21 | 31.28 | 6.34 | 21.50 |
+| command_lengths | 32.34 | 23.69 | 2,231 / 6,548 | 217 / 221 | 41.05 | 30.42 | 5.71 | 19.77 |
+
+**prepared_control** used over 33.33 ms of game thread CPU time in 176 of 359 fleet frames. The draw phase exceeded that time on 134. Audio gaps totaled 3 and dropped blocks totaled 0 across complete reports. The strip loop handled 22,124,916 of 30,670,848 visibility checks through the last sample, including loading. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 12.83 seconds.
+
+**paired_references** used over 33.33 ms of game thread CPU time in 32 of 271 fleet frames. The draw phase exceeded that time on 18. Audio gaps totaled 0 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,551,798 of 29,884,416 visibility checks through the last sample, including loading. Through the last report, 7,295 of 3,473,408 point transforms were checked against the original. Through the last report, 4,735 of 2,162,688 matrix transforms were checked against the original. The test checked 2,229 references against the original bytes through the last report. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 10.22 seconds.
+
+**command_lengths** used over 33.33 ms of game thread CPU time in 8 of 221 fleet frames. The draw phase exceeded that time on 4. Audio gaps totaled 1 and dropped blocks totaled 0 across complete reports. The strip loop handled 21,437,965 of 30,146,560 visibility checks through the last sample, including loading. Through the last report, 7,423 of 3,538,944 point transforms were checked against the original. Through the last report, 4,607 of 2,097,152 matrix transforms were checked against the original. The test checked 2,398 references against the original bytes through the last report. The last cache report recorded 0 additional program compilations. The longest unbroken sequence of late frames lasted 9.04 seconds.
+
+**Fleet frames at similar draw counts.** The three flights shared 12 groups of 100 draws each, with a total weight of 174 frames. Each group has the weight of its smallest sample. Enemy movements and effects can still vary.
+
+| Trial | Frame ms | Game CPU ms | Draw CPU ms | Queue wait ms | GX wait ms | Submit CPU ms | Late at 30 fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared_control | 42.29 | 32.91 | 32.06 | 6.87 | 1.43 | 21.95 | 96.80% |
+| paired_references | 42.05 | 31.16 | 30.31 | 6.29 | 2.77 | 20.47 | 96.57% |
+| command_lengths | 41.15 | 30.41 | 29.55 | 5.79 | 4.04 | 18.72 | 98.23% |
+
+The player build is unchanged.
+
+Run `python docs/check_renderer.py` to verify the [frame timings](docs/renderer-gaps.csv) and [thread costs](docs/endor-threads.csv). Use `python docs/check_pacing.py prepared_control paired_references command_lengths` to locate the longest stretches below 30 fps. Run `python docs/compare_endor.py --stages prepared_control paired_references command_lengths` for the same mix of 100-draw groups.
+
 ### Can smaller vertex uploads speed up the Endor battle on RG CubeXX?
 
 **The fleet battle averaged 23.44 fps with the original uploads, 23.59 fps with smaller texture coordinate uploads and 22.58 fps with smaller uploads across all vertex attributes.** Whole-flight averages above 31 fps include lighter sections. No build sustained 30 fps in the fleet.
