@@ -6,6 +6,19 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Did direct memory reads improve Rogue Leader in the Endor fleet fight?
+
+**The reference build remained fastest in the fleet fight at 27.17 fps.** A diagnostic counted an average of 45,863 virtual memory reads per frame across 280 fleet frames on the RG CubeXX. Both subsequent tests let the CPU read those pages directly. The game kept its normal write checks. Neither test met the 33.33 ms frame budget consistently, so the player download is unchanged.
+
+| Change from the reference | Fleet fps | Late fleet frames | Flight fps | Lowest 5 s | Flight p99 | Peak frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference with larger display lists | 27.17 | 187 / 225 | 31.58 | 24.84 fps | 56.00 ms | 229.55 ms | 3 / 0 |
+| Count memory reads during play | 25.41 | 274 / 285 | 32.70 | 24.47 fps | 50.58 ms | 119.19 ms | 0 / 0 |
+| Read directly within each page | 25.41 | 271 / 289 | 32.45 | 24.51 fps | 56.21 ms | 138.40 ms | 2 / 0 |
+| Also read across adjacent pages | 26.08 | 206 / 225 | 30.77 | 24.34 fps | 56.76 ms | 118.62 ms | 0 / 0 |
+
+The two direct-read builds passed 2,189 and 2,235 live page comparisons respectively. For a closer comparison we grouped fleet frames with at least 8,000 draws into bands of 100 draws. The four flights shared 13 bands. Weighting each band by its smallest frame count across the flights gave a combined weight of 167. Mean frame times in table order were 36.92, 39.60, 39.15 and 38.21 ms. The diagnostic includes the cost of counting reads. Each flight followed a separate run of the same controller script.
+
 ### Did more command reuse keep Rogue Leader at 30 fps in Endor?
 
 **The fleet fight still fell below 30 fps on all four RG CubeXX flights.** One change let the renderer reuse drawing commands when the vertex sizes still matched. It passed 1,891 runtime checks and reused 108,021 more lists by the last counter sample. That run still took 37.77 ms per frame at comparable draw counts. The player build is unchanged.
