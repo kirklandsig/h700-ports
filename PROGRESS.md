@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Did shorter memory lookups help Rogue Leader in the Endor fleet battle?
+
+**R674 had the best five-second minimum of these four flights. R614 was still faster in heavy combat.** R614 took 36.68 ms per frame at comparable draw counts. The 30 fps budget is 33.33 ms, and the slowest frames need larger improvements.
+
+| CubeXX test | Fleet fps | Late fleet frames | Matched frame | Matched main CPU | Matched queue wait | Flight low 5 s | Flight p99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frame overlap (R614) | 27.17 | 187 / 225 | 36.68 ms | 31.59 ms | 1.24 ms | 24.84 | 56.00 ms |
+| Smaller game code (R628) | 26.11 | 299 / 337 | 38.20 ms | 34.17 ms | 0.87 ms | 24.90 | 57.68 ms |
+| Grouped command reads (R668) | 25.95 | 472 / 520 | 38.22 ms | 33.83 ms | 0.87 ms | 24.27 | 89.22 ms |
+| Shorter memory lookup (R674) | 26.27 | 242 / 274 | 37.73 ms | 33.27 ms | 0.98 ms | 25.53 | 51.89 ms |
+
+Each build flew once with the same startup caches. Fleet counts include all controlled frames with at least 8,000 game draws. The three matched columns use the 13 groups of 100 draws shared by these four runs, weighted by the smallest count per group (total weight 199). That selection changes with the builds under comparison. The final two columns cover every controlled section of each flight.
+
+R672 measured direct memory access in the outer model routine for 238 complete fleet frames. In 92.91% of neighboring call pairs, both calls wrote to some of the same bytes. In 1.18% of pairs, the second call read an address written by the first without first overwriting that byte. The trace excluded direct stack operations and nested functions. It cannot establish which calls are safe to run in parallel. The game still runs those calls in order. The player download is unchanged.
+
 ### Has Rogue Leader improved in the Endor fleet fight on RG CubeXX?
 
 **Fleet combat rose from 23.69 fps to 27.17 fps between R538 and R614.** R614 still missed the 33.33 ms deadline on 187 of 225 heavy frames. The longest single pause across the controlled flight was worse, and the audio log recorded three gaps.
