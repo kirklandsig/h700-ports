@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Can the CubeXX reduce long stutters during the Endor flight?
+
+The two flights with three uniform buffers had zero and two intervals over 80 ms. The two flights with two buffers had 57 and 63. The fleet battle remained below 30 fps in all four runs. R812 reached 34.02 fps across the flight, but 206 of 252 fleet frames took longer than 1/30 second.
+
+| Development test | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in that stretch | Longest flight frame | Flight frames over 80 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Two uniform buffers | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 113.76 ms | 57 of 6417 |
+| R696 Two buffers, repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 198.49 ms | 63 of 6789 |
+| R698 Three uniform buffers | 32.92 | 25.97 | 344 of 386 | 41.85 ms | 60 of 60 | 73.45 ms | 0 of 6734 |
+| R812 Three buffers and smaller texture uploads | 34.02 | 26.75 | 206 of 252 | 39.01 ms | 50 of 60 | 192.10 ms | 2 of 6887 |
+
+R698 added a third buffer for per-frame shader values. R812 also skipped unchanged rows inside large geometry texture updates after checking the bytes. This saved 17.17% of the rows for vertex attributes and 0.43% for vertices in the recorded counters. One R812 frame outside the fleet fight still took 192.10 ms.
+
+In a separate run with two buffers and OpenGL timing enabled, R808, all 106 controlled frames over 80 ms included a buffer upload of at least 50 ms. None of its 293 fleet frames included a buffer upload that took 5 ms or more. This points to different causes for the long flight stutters and the sustained combat slowdown. R808 includes tracing overhead and is excluded from the table.
+
+The flights used the same controls. R692 and R696 used the same executable. Fleet frames contain at least 8,000 draw commands. The slowest stretch covers 60 consecutive fleet frames. The length and complexity of combat varied. These are development tests. The player download is unchanged.
+
 ### Does moving sound work to another core help Rogue Leader in the Endor battle?
 
 Neither approach held 30 fps in the fleet battle on the RG CubeXX. Splitting the voices across two cores reduced main-thread mixing time to 225 microseconds per call in R780. The two reference flights took 323 and 306 microseconds per call. The fleet still averaged 25.50 fps in R780.
