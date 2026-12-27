@@ -6,6 +6,22 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### How much memory does Rogue Leader copy during the Endor fleet battle?
+
+Flight averages ranged from 126 to 807 KiB per fleet frame on the RG CubeXX. R770 selected 120 pages for reuse and invalidated a page on its first write. It averaged 325 KiB per fleet frame and missed the 33.33 ms deadline on all 60 frames in its slowest continuous stretch. All 736 spot checks of reused data across the run matched.
+
+| Development test | Fleet fps | Late fleet frames | Slowest 60 frames, mean interval | Copied per frame | Snapshot time per frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R696 Reference | 27.27 | 173 of 221 | 38.08 ms | 126 KiB | 0.51 ms |
+| R758 Reference repeat | 27.49 | 204 of 259 | 37.95 ms | 128 KiB | 0.50 ms |
+| R764 Narrower audio arithmetic | 25.48 | 282 of 315 | 41.29 ms | 807 KiB | 1.54 ms |
+| R768 Additional compiler training | 26.97 | 281 of 337 | 40.12 ms | 129 KiB | 0.51 ms |
+| R770 Selective page reuse | 26.48 | 254 of 283 | 39.56 ms | 325 KiB | 0.94 ms |
+
+These counts cover graphics snapshots in player-controlled frames with at least 8,000 draw commands. R696 and R758 ran the same executable. We compared 13 shared groups of 100 draws, weighting each group by its smallest frame count across flights. At comparable loads the two reference flights took 36.79 and 36.46 ms per frame. R768 took 37.12 ms after the compiler used fleet measurements from 16 more game modules. R770 took 37.57 ms.
+
+The page scan stopped as soon as copying fell below its starting threshold. The next test gives each successful batch two more chances to find reusable pages even after the copy volume falls. Camera movement, enemy activity and memory use vary between flights, so these comparisons cannot isolate the cost of any one change. The player download is unchanged.
+
 ### How long do frame drops last in the Endor fleet battle?
 
 On the RG CubeXX the slowdown can last for every frame in a two-second stretch. During the slowest 60 consecutive fleet frames of the reference flight, the game thread alone used 36.45 ms per frame on average. It exceeded the 33.33 ms budget in all 60 frames.
