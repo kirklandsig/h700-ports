@@ -6,6 +6,25 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Did multithreading help Rogue Leader audio on the RG CubeXX?
+
+With a worker preparing reverb, the game thread spent about 46 ms per 512 calls, up from about 25 ms. With the simpler loop on the game thread, reverb CPU time was 3.5% lower than the average of two control flights. Both experimental builds ran the fleet battle more slowly than either control. The player download is unchanged.
+
+| CubeXX test | CPU time per 512 reverb calls | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Longest fleet frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Control | 25.34 ms | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 69.74 ms |
+| R696 Control repeat | 25.35 ms | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 130.20 ms |
+| R842 Reverb on a separate thread | 46.37 ms | 30.61 | 25.35 | 375 of 399 | 42.68 ms | 60 of 60 | 58.37 ms |
+| R844 Reverb on the game thread | 24.47 ms | 32.71 | 26.88 | 291 of 343 | 38.13 ms | 58 of 60 | 125.82 ms |
+
+These tests used the same flight controls and audio settings. R692 and R696 ran the same executable. The reverb column averages complete groups of 512 calls within controlled flight. Fleet pacing covers individual frames with at least 8,000 draw commands. A frame is late if it takes more than 1/30 second.
+
+In a separate test, R840 computed reverb on both threads and compared 189,937 ready blocks with matching inputs. All compared outputs agreed. R842 then used the worker for 98.0% of the effect samples in heavy flight groups. It passed 754 spot checks across the run, but that accuracy came with extra copying and thread coordination.
+
+R844 kept the original interrupt checks. Before the flight we compared 8,192 simulated calls with the original code on a PC and under ARM emulation, including changes to the sound data during an interrupt. The tests compared memory and register state.
+
+The flight logs counted one sound gap and one drop in R844 during the same five-second interval. R842 logged one gap and no drops. The controls logged zero and two gaps respectively, with no drops. These runs give us no reason to ship either audio change.
+
 ### Can Rogue Leader prepare sound effects early during the Endor fleet battle?
 
 In a CubeXX test, accounting for the stereo mix let the port predict the exact reverb inputs for 8,446 of 8,448 channel blocks in heavy combat. The two misses mean the game still needs to check the actual inputs before using an early result. The normal audio path handled every block. This test measured prediction accuracy. The player build is unchanged.
