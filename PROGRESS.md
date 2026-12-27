@@ -6,6 +6,19 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Does packing game code closer together improve Rogue Leader at Endor?
+
+**The fleet battle still averaged about 26 to 27 fps on the Anbernic RG CubeXX.** Both flights averaged over 32 fps across all player-controlled sections. The denser fleet scenes, with at least 8,000 draw calls per frame, missed the 30 fps deadline most of the time.
+
+| Game code layout | Full flight | Fleet battle | Fleet frames over 33.33 ms |
+| --- | ---: | ---: | ---: |
+| Existing layout | 32.35 fps | 26.79 fps | 197 of 225 |
+| Frequent functions grouped, rare branches moved aside | 32.46 fps | 26.45 fps | 240 of 265 |
+
+Both builds recorded the same processor counters on the game thread. To compare similar workloads, we grouped fleet frames by draw count in steps of 100 and by graphics command volume in steps of 64 KiB. We weighted each of the 15 shared groups by its smaller frame count, for a total weight of 192. Average frame time was 37.34 ms with the existing layout and 37.83 ms after the change. Waiting for the two graphics queues took 4.51 and 4.65 ms respectively.
+
+We also tried processing more vertex indices together. The vector code covered 99.1% of index checks at the last report. In fleet sections matched by draw count, that version took 37.93 ms per frame against 36.61 and 36.71 ms in two control runs. These tests left the installed game and system settings unchanged.
+
 ### Can a cheaper stereo mix keep Rogue Leader at 30 fps over Endor?
 
 **The fleet battle still fell below 30 fps.** A test build skipped work for separate 5.1 and 7.1 speakers when the RG CubeXX was using stereo. It kept the rear effects encoded in stereo. The full flight averaged 32.72 fps, but the busiest fleet section averaged 26.75 fps and missed the 33.33 ms deadline on 267 of 305 frames.
