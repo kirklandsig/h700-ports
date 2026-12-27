@@ -6,6 +6,20 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Can a cheaper stereo mix keep Rogue Leader at 30 fps over Endor?
+
+**The fleet battle still fell below 30 fps.** A test build skipped work for separate 5.1 and 7.1 speakers when the RG CubeXX was using stereo. It kept the rear effects encoded in stereo. The full flight averaged 32.72 fps, but the busiest fleet section averaged 26.75 fps and missed the 33.33 ms deadline on 267 of 305 frames.
+
+| Endor run | Fleet fps | Matched frame time | Matched frames over 33.33 ms | Audio gaps over the flight |
+| --- | ---: | ---: | ---: | ---: |
+| Two buffers, first run | 27.42 | 36.64 ms | 81.50% | 0 |
+| Same build, second run | 27.27 | 36.70 ms | 79.59% | 2 |
+| Stereo experiment | 26.75 | 37.35 ms | 88.97% | 1 |
+
+Fleet fps uses all player-controlled frames with at least 8,000 draws. The matched columns compare 14 shared draw-count ranges, weighted by the smallest sample in each range. The flights varied in length and combat activity.
+
+The mixer used 238 microseconds of CPU time per audio block across complete gameplay samples, down from 323 and 306. For samples averaging at least 6,500 draws per frame, it took 241 microseconds versus 243 and 228. The savings did not hold in heavy combat. The existing audio path stays in place.
+
 ### Does a larger graphics cache keep Rogue Leader at 30 fps over Endor?
 
 The fleet fight still dipped below 30 fps. Two flights on the RG CubeXX used the same three-buffer executable, graphics settings and controls with different startup caches.
