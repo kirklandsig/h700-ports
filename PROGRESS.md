@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### How long do frame drops last in the Endor fleet battle?
+
+On the RG CubeXX the slowdown can last for every frame in a two-second stretch. During the slowest 60 consecutive fleet frames of the reference flight, the game thread alone used 36.45 ms per frame on average. It exceeded the 33.33 ms budget in all 60 frames.
+
+| Development test | Fleet average | Late fleet frames | Slowest 60 frames, mean interval | Late in those 60 |
+| --- | ---: | ---: | ---: | ---: |
+| R746 Reference flight | 26.55 fps | 378 of 430 | 40.51 ms | 60 of 60 |
+| R748 Paired array commands | 26.46 fps | 313 of 354 | 40.27 ms | 60 of 60 |
+| R750 Batched audio gain | 26.31 fps | 344 of 400 | 40.98 ms | 60 of 60 |
+| R752 Inline array commands | 26.28 fps | 621 of 675 | 40.97 ms | 59 of 60 |
+| R754 Inline matrix transforms | 24.83 fps | 803 of 861 | 46.27 ms | 60 of 60 |
+| R758 Repeat reference flight | 27.49 fps | 204 of 259 | 37.95 ms | 56 of 60 |
+
+Each fleet frame started with at least 8,000 draw commands. The 60-frame windows exclude gaps and never join separate parts of a flight. R746 and R758 used the same executable. At comparable draw counts they averaged 37.64 and 36.32 ms per frame. We used 13 shared groups of 100 draws, weighted by the smallest sample in each group across the six flights (total weight 189). Enemy activity and camera position still vary.
+
+Batching audio gain reduced the average CPU cost per mixer call from 305.86 to 273.82 microseconds. The fleet still ran below 30 fps. These measurements cover development builds. The player download is unchanged.
+
 ### Does batching audio help Rogue Leader hold 30 fps on Endor?
 
 The fleet battle still missed the target on the RG CubeXX. We repeated the original executable, then tested longer blocks of ADPCM voice data. The decoder could use the longer block on 1,131,750 of 1,179,648 voice calls in the last counter report. Average CPU time per mixer call barely changed, from 305.86 to 304.95 microseconds.
