@@ -6,6 +6,24 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Does moving sound work to another core help Rogue Leader in the Endor battle?
+
+Neither approach held 30 fps in the fleet battle on the RG CubeXX. Splitting the voices across two cores reduced main-thread mixing time to 225 microseconds per call in R780. The two reference flights took 323 and 306 microseconds per call. The fleet still averaged 25.50 fps in R780.
+
+| Development test | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in that stretch | Longest flight frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Reference | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 113.76 ms |
+| R696 Reference repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 198.49 ms |
+| R780 Split voice mixing | 30.61 | 25.50 | 202 of 227 | 40.09 ms | 56 of 60 | 188.13 ms |
+| R800 Faster stack access | 32.41 | 26.80 | 198 of 237 | 39.03 ms | 50 of 60 | 174.27 ms |
+| R806 Decode sound in advance | 31.93 | 24.44 | 282 of 330 | 52.07 ms | 46 of 60 | 653.05 ms |
+
+R806 decoded sound samples in advance on another core. It reused 2,836,739 of 3,236,659 results (87.64%) in complete measurement windows during controlled flight. Mixing still took 322 microseconds per call on the main thread. One frame outside the fleet fight took 653.05 ms, including 554.69 ms in graphics submission. The longest fleet frame took 111.84 ms.
+
+A separate timing run, R802, measured the sound callback on 666 of 667 fleet frames with usable timing records. It averaged 8.24 ms of main-thread CPU time per frame, including 2.54 ms for mixing and 1.30 ms for reverb. The callback also does other work. These timings include measurement overhead.
+
+Every flight used the same controls. The reference runs used the same executable. Fleet frames have at least 8,000 draw commands. A late frame takes longer than 1/30 second. The slowest stretch covers 60 consecutive fleet frames. The exact workload varies between runs. The player download is unchanged.
+
 ### Did copying less graphics data keep Rogue Leader at 30 fps in the Endor fleet battle?
 
 R798 copied about 80% less graphics data per fleet frame than R794 on the RG CubeXX. Copy time fell by about 1 ms per frame. R798 averaged 31.59 fps over the full flight, but the fleet fight averaged 25.86 fps. Of the 315 fleet frames, 270 took longer than the 33.33 ms budget. The longest took 102.17 ms.
