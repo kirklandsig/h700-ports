@@ -6,6 +6,18 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Does batching audio help Rogue Leader hold 30 fps on Endor?
+
+The fleet battle still missed the target on the RG CubeXX. We repeated the original executable, then tested longer blocks of ADPCM voice data. The decoder could use the longer block on 1,131,750 of 1,179,648 voice calls in the last counter report. Average CPU time per mixer call barely changed, from 305.86 to 304.95 microseconds.
+
+| Development run | Controlled flight | Lowest 5 s | Fleet battle | Fleet frames over 1/30 s | Audio gaps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original executable, repeat | 32.56 fps | 25.19 fps | 26.55 fps | 378 of 430 | 1 |
+| Longer voice blocks | 31.56 fps | 24.83 fps | 26.03 fps | 235 of 268 | 0 |
+| Separate reverb experiment | 32.44 fps | 25.59 fps | 26.27 fps | 207 of 240 | 1 |
+
+Flights differ even with the same executable. We compared frames with at least 8,000 draws in 13 shared groups of 100 draws, weighting each group by its smallest sample across four flights (total weight 182). The three runs of the original averaged 36.57, 36.66 and 37.40 ms per frame. Longer voice blocks averaged 38.06 ms. The separate reverb change raised CPU time per reverb call from 49.49 to 53.84 microseconds. Neither change went into the player build.
+
 ### How fast is Rogue Leader during the Endor fleet battle on RG CubeXX?
 
 Pairing two adjacent graphics commands produced **26.33 fps in the fleet battle** and 31.91 fps across controlled flight. Of 279 fleet frames, 248 took longer than 1/30 second. The 30 fps target still needs work.
