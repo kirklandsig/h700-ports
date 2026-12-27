@@ -6,6 +6,22 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Did moving audio mixing to a second core help Rogue Leader at Endor?
+
+The RG CubeXX spent less main-thread time mixing audio, but the fleet fight still fell below 30 fps. R774 shared independent voices between two cores. R780 also batched uninterrupted voices and kept mixing on the game thread when the graphics queue had work pending. That queue check kept 22.5% of the first 59,393 lists on the game thread.
+
+| Development test | Main CPU per audio call | Graphics copy per fleet frame | Wait for graphics commands | Fleet fps | Late fleet frames | Slowest 60 frames, mean interval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R696 Reference | 306 µs | 126 KiB | 2.26 ms | 27.27 | 173 of 221 | 38.08 ms |
+| R750 Batched voice processing | 274 µs | 129 KiB | 3.15 ms | 26.31 | 344 of 400 | 40.98 ms |
+| R774 Two-core mixing | 226 µs | 126 KiB | 4.30 ms | 26.54 | 244 of 285 | 38.91 ms |
+| R778 Memory reuse follow-up | 322 µs | 117 KiB | 3.16 ms | 26.22 | 257 of 297 | 39.16 ms |
+| R780 Adaptive mixing and batching | 225 µs | 806 KiB | 5.68 ms | 25.50 | 202 of 227 | 40.09 ms |
+
+Audio times cover complete groups of 512 calls during controlled flight. The other columns cover the fleet fight at 8,000 or more draw commands per frame. Waits are part of each frame, and the last column uses consecutive frames. R780 missed 56 deadlines in its slowest 60 frames. Its graphics snapshots exceeded 512 KiB on all 227 fleet frames. R778 gave the memory reuse scan two extra passes, but none of its 297 fleet frames reached that copy volume. The runs had different workloads, so these numbers do not isolate the effect of sharing audio work.
+
+These are development builds. The player download is unchanged.
+
 ### How much memory does Rogue Leader copy during the Endor fleet battle?
 
 Flight averages ranged from 126 to 807 KiB per fleet frame on the RG CubeXX. R770 selected 120 pages for reuse and invalidated a page on its first write. It averaged 325 KiB per fleet frame and missed the 33.33 ms deadline on all 60 frames in its slowest continuous stretch. All 736 spot checks of reused data across the run matched.
