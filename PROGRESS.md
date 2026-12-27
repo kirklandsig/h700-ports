@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Does a larger graphics cache keep Rogue Leader at 30 fps over Endor?
+
+The fleet fight still dipped below 30 fps. Two flights on the RG CubeXX used the same three-buffer executable, graphics settings and controls with different startup caches.
+
+| Prepared pipelines | Controlled flight fps | Slowest 5 s in fps | Worst controlled frame | Fleet fps | Late fleet frames | Matched fleet frame time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 804 (R698) | 32.92 | 24.22 | 73.45 ms | 25.97 | 344 of 386 | 38.33 ms |
+| 833 (R702) | 33.05 | 23.32 | 72.91 ms | 26.93 | 181 of 221 | 37.00 ms |
+
+Fleet frames include at least 8,000 draws. We compared 14 shared groups of 100 draws each, weighted by the smaller sample in each group (total weight 204). The larger cache had a faster fleet result and a slower five-second low. A single pair of runs cannot establish how much the cache contributed.
+
+Both runs also had 14 intervals over 100 ms during scenes or transitions after flight first began. The longest lasted 498.62 and 308.52 ms respectively. Those pauses are visible to the player and sit outside the controlled flight figures.
+
+In a separate diagnostic flight with the expanded cache (R708), the seven Dawn cache misses spanned 331.02 ms in total. Only 0.78 ms overlapped active flight, in a 25.41 ms frame. That leaves the sustained fleet slowdown unexplained. The player build is unchanged.
+
 ### Does a third upload buffer fix stuttering in Rogue Leader on the RG CubeXX?
 
 **With a third buffer, one full flight had no pauses over 100 ms. Heavy combat still slowed below 30 fps.** We timed Endor from the start of controlled play, and counted a fleet frame whenever the game issued at least 8,000 draws. A frame is late if it takes longer than 1/30 second.
