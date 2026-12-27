@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Do smaller game binaries improve the Endor fleet battle?
+
+No. Both compiler changes reduced the size of the game code in the 13 profiled modules, but the main thread took longer in combat. We kept the existing player download.
+
+| Test | Fleet fps | Late fleet frames | Slowest 60, mean interval | Main CPU time per frame in those 60 | Late in those 60 | Flight frames over 80 ms | Sound gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Control | 27.42 | 178 of 222 | 38.62 ms | 33.01 ms | 56 | 57 of 6,417 | 0 / 0 |
+| R696 Control repeat | 27.27 | 173 of 221 | 38.08 ms | 33.28 ms | 58 | 63 of 6,789 | 2 / 0 |
+| R850 Shared instruction sequences | 25.99 | 193 of 223 | 40.45 ms | 37.78 ms | 58 | 27 of 5,959 | 0 / 0 |
+| R852 Save registers in memory helpers | 26.27 | 201 of 222 | 39.74 ms | 36.77 ms | 60 | 44 of 6,173 | 0 / 0 |
+
+R692 and R696 used the same executable. R850 moved repeated instructions into shared functions. R852 changed how the memory helpers preserve registers. All four runs used the same controls, graphics settings and audio settings. The fleet sample includes frames with at least 8,000 draws before batching. Each row uses its own slowest 60 consecutive fleet frames. A late frame took longer than 1/30 second. The two rightmost columns cover the full flight.
+
+We also compared 13 common groups of 100 draws, weighting each by its smallest frame count across the runs (total weight 151). In table order, mean frame intervals were 36.50, 36.61, 38.23 and 37.95 ms. The corresponding main thread CPU times were 31.85, 31.83, 35.75 and 35.46 ms. Both smaller builds exceeded the 33.33 ms budget on that thread alone, even before waits.
+
 ### Does a third graphics buffer reduce stutter in Rogue Leader on the RG CubeXX?
 
 The flights with a third uniform buffer had fewer frames over 80 ms. The fleet battle still ran below 30 fps, and the longest pause in each of those two flights exceeded 190 ms. The player download is unchanged.
