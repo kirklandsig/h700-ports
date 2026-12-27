@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Can the RG CubeXX keep 30 fps in the Endor fleet fight?
+
+R826 averaged 31.93 fps across the flight and 27.44 fps in the fleet battle. The slowest 60 consecutive fleet frames averaged 38.30 ms. Only one of those frames met the 33.33 ms target. The player download is unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in that stretch | Graphics data copied per fleet frame | Mean copy time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Control | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 127 KiB | 0.52 ms |
+| R696 Control repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 126 KiB | 0.51 ms |
+| R818 Early copy check | 31.95 | 26.12 | 258 of 287 | 39.50 ms | 59 of 60 | 807 KiB | 1.53 ms |
+| R826 Private audio buffer | 31.93 | 27.44 | 183 of 224 | 38.30 ms | 59 of 60 | 127 KiB | 0.56 ms |
+
+R818 checked whether the graphics command reader had finished reading the data early enough to skip a copy. All 287 fleet frames still needed the full copy. In a separate diagnostic, R824 correctly predicted the memory ranges the sound mixer used for 70,144 command lists. R826 processed all 63,488 logged lists in a private buffer and wrote the results back before play continued. The mixer still ran on the game thread.
+
+The flights used the same controls. Fleet frames had at least 8,000 draw commands. Grouping frames by draw count in steps of 100 gave 13 groups in common with R692, R696 and a third control, R746. At the same mix of draw counts, R826 averaged 36.44 ms compared with 36.70 and 36.77 ms for R692 and R696. Those two controls used the same executable. The small difference needs a repeat before we can claim a gain.
+
 ### Does faster audio mixing keep the Endor fleet battle above 30 fps?
 
 R810 prepared stereo voices on another core. The main thread spent 253 microseconds per mix call, down from 323 and 306 in the two control flights. The fleet battle still averaged 25.76 fps, and all 60 frames in its slowest stretch missed the 33.33 ms deadline. These tests leave the player download unchanged.
