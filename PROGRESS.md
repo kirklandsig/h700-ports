@@ -6,6 +6,19 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-26
 
+### Does optimizing for smaller code help Rogue Leader in the Endor fleet battle?
+
+A new build trained on 112 consecutive intervals in the battle reached **26.83 fps at 8,000 or more draws per frame** on the Anbernic RG CubeXX. The training flight is excluded from the scores.
+
+| Game code with processor counters enabled | Controlled flight | Lowest 5 s | Fleet battle | Fleet frames over 33.33 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Original compiler profile | 30.78 fps | 23.94 fps | 25.52 fps | 338 of 372 |
+| Size optimization and fresh profile | 32.70 fps | 25.33 fps | 26.83 fps | 258 of 308 |
+
+At comparable draw counts and graphics command volumes, mean frame time fell from 38.61 to 37.12 ms. We grouped frames in steps of 100 draws and 64 KiB and weighted each of the 17 shared groups by the smaller frame count, for a total weight of 251. The game thread retired fewer instructions per frame (17.85 million to 17.14 million), while its instruction cache still refilled about 350,000 times per frame in both runs.
+
+The result depends on the baseline. Two earlier runs without the counters took 36.63 and 36.69 ms against 37.35 ms for the new build when matched by draw count alone. These flights do not establish a repeatable speedup. The installed build stays in place.
+
 ### Does packing game code closer together improve Rogue Leader at Endor?
 
 **The fleet battle still averaged about 26 to 27 fps on the Anbernic RG CubeXX.** Both flights averaged over 32 fps across all player-controlled sections. The denser fleet scenes, with at least 8,000 draw calls per frame, missed the 30 fps deadline most of the time.
