@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Does a third graphics buffer reduce stutter in Rogue Leader on the RG CubeXX?
+
+The flights with a third uniform buffer had fewer frames over 80 ms. The fleet battle still ran below 30 fps, and the longest pause in each of those two flights exceeded 190 ms. The player download is unchanged.
+
+| Test | Flight frames over 80 ms | Longest flight frame | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Sound gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Two buffers | 57 of 6,417 | 113.76 ms | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 0 / 0 |
+| R696 Two buffers, repeat | 63 of 6,789 | 198.49 ms | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 2 / 0 |
+| R846 Three buffers | 1 of 6,672 | 196.69 ms | 26.46 | 334 of 381 | 40.03 ms | 60 of 60 | 0 / 0 |
+| R848 Adaptive | 4 of 6,579 | 219.87 ms | 25.79 | 317 of 357 | 40.58 ms | 60 of 60 | 1 / 0 |
+
+We used the same Endor route, graphics settings and audio settings. R692 and R696 used the same executable. R846 rotated three buffers for shader parameters. R848 switched between two and three based on recent geometry size and slow submissions. All four used two sets of geometry buffers.
+
+Fleet samples cover frames with at least 8,000 draw commands. A frame is late if it takes longer than 1/30 second. Matching similar draw counts across all four flights gave mean frame times of 36.42 and 36.57 ms for the controls, 38.02 ms for R846 and 38.38 ms for R848. We used 14 groups of 100 draws, weighting each by its smallest frame count across runs, with a total weight of 176.
+
+R848 also copied about 805 KiB per fleet frame on the game thread, compared with about 126 KiB in the other three flights. The measured copy time rose from roughly 0.5 to 1.6 ms. That difference makes it hard to isolate the cost of switching buffers from this run alone.
+
 ### Did multithreading help Rogue Leader audio on the RG CubeXX?
 
 With a worker preparing reverb, the game thread spent about 46 ms per 512 calls, up from about 25 ms. With the simpler loop on the game thread, reverb CPU time was 3.5% lower than the average of two control flights. Both experimental builds ran the fleet battle more slowly than either control. The player download is unchanged.
