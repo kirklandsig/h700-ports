@@ -4,6 +4,23 @@ Dated updates on the work in progress, newest first. Handheld figures are from o
 The CPU targets 1.5 GHz and can slow down under sustained load. We label PC measurements and fixed tests.
 The [games table](README.md#games) lists releases and playable development builds.
 
+## 2026-12-27
+
+### How fast is Rogue Leader during the Endor fleet battle on RG CubeXX?
+
+Pairing two adjacent graphics commands produced **26.33 fps in the fleet battle** and 31.91 fps across controlled flight. Of 279 fleet frames, 248 took longer than 1/30 second. The 30 fps target still needs work.
+
+| Test with CPU counters | Controlled flight | Lowest 5 s | Fleet at 8,000+ draws | Fleet frames over budget | Audio gaps during flight |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | 30.78 fps | 23.94 fps | 25.52 fps | 338 of 372 | 0 |
+| Omit frame pointers | 31.49 fps | 24.39 fps | 25.67 fps | 340 of 372 | 0 |
+| Pair adjacent commands | 31.91 fps | 25.52 fps | 26.33 fps | 248 of 279 | 1 |
+| Specialize two graphics state calls | 32.65 fps | 24.23 fps | 25.87 fps | 265 of 288 | 1 |
+
+The flights encountered different workloads. To compare the paired commands with the reference, we grouped fleet frames by draw count (steps of 100) and graphics command volume (steps of 64 KiB). The 20 shared groups had a total weight of 223, using the smaller count in each group. Mean frame time fell from 38.71 to 37.71 ms and the game thread executed 17.22 million instructions per frame, down from 17.87 million.
+
+A separate test combined both graphics changes and placed them beside the calling code. With CPU counters off, it reached 25.52 fps in the fleet battle and missed 310 of 332 deadlines. At similar draw counts it averaged 39.20 ms against 36.65 and 36.71 ms in two earlier runs. We kept the installed build unchanged.
+
 ## 2026-12-26
 
 ### Does optimizing for smaller code help Rogue Leader in the Endor fleet battle?
