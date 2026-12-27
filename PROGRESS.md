@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Did copying less graphics data keep Rogue Leader at 30 fps in the Endor fleet battle?
+
+R798 copied about 80% less graphics data per fleet frame than R794 on the RG CubeXX. Copy time fell by about 1 ms per frame. R798 averaged 31.59 fps over the full flight, but the fleet fight averaged 25.86 fps. Of the 315 fleet frames, 270 took longer than the 33.33 ms budget. The longest took 102.17 ms.
+
+| Development test | Flight fps | Fleet fps | Late fleet frames | Slowest 60, mean interval | Late in that stretch | Copied per fleet frame | Copy time per fleet frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Reference | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 126.9 KiB | 0.52 ms |
+| R696 Reference repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 126.4 KiB | 0.51 ms |
+| R776 Less inlining | 31.60 | 25.87 | 289 of 321 | 43.30 ms | 60 of 60 | 809.6 KiB | 1.56 ms |
+| R772 Broader compiler training and page reuse | 31.37 | 27.39 | 230 of 282 | 37.91 ms | 57 of 60 | 326.8 KiB | 0.95 ms |
+| R794 Vector byte swaps | 32.59 | 26.94 | 192 of 226 | 39.22 ms | 57 of 60 | 806.2 KiB | 1.67 ms |
+| R798 Vector byte swaps and page reuse | 31.59 | 25.86 | 270 of 315 | 40.87 ms | 48 of 60 | 164.7 KiB | 0.62 ms |
+
+These runs used the same flight script. The reference and its repeat used the same executable. Fleet frames have at least 8,000 draw commands. Each slowest stretch covers 60 consecutive fleet frames. The copy measurements cover graphics memory snapshots. Copy time is already part of the frame interval.
+
+The number and complexity of battle frames varied between runs. The smaller copies saved time in that operation, but the measurements do not establish a gain in overall frame rate. The player download is unchanged.
+
 ### How close is Rogue Leader to a steady 30 fps during the Endor fleet fight?
 
 R788 averaged 31.67 fps over the flight on an RG CubeXX. During the fleet fight, it delivered 25.69 fps and missed the 33.33 ms deadline on 321 of 351 frames. All 60 frames in its slowest continuous stretch took longer than the budget. The main thread alone used 40.49 ms of CPU time per frame there.
