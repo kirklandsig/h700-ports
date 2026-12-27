@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Does faster audio mixing keep the Endor fleet battle above 30 fps?
+
+R810 prepared stereo voices on another core. The main thread spent 253 microseconds per mix call, down from 323 and 306 in the two control flights. The fleet battle still averaged 25.76 fps, and all 60 frames in its slowest stretch missed the 33.33 ms deadline. These tests leave the player download unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in that stretch | Graphics data copied per fleet frame | Mean copy time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Control | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 127 KiB | 0.52 ms |
+| R696 Control repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 126 KiB | 0.51 ms |
+| R804 Vector normalization | 32.41 | 26.36 | 230 of 259 | 39.87 ms | 58 of 60 | 805 KiB | 1.60 ms |
+| R806 Prepared sample blocks | 31.93 | 24.44 | 282 of 330 | 52.07 ms | 46 of 60 | 128 KiB | 0.50 ms |
+| R810 Prepared stereo voices | 31.16 | 25.76 | 239 of 257 | 39.64 ms | 60 of 60 | 805 KiB | 1.62 ms |
+| R814 Reverb conversion | 32.26 | 26.58 | 241 of 267 | 38.59 ms | 59 of 60 | 806 KiB | 1.50 ms |
+
+The audio timings cover complete groups of 512 calls during controlled flight. The R810 mixer used a prepared voice only when the input bytes and state still matched. In 33 groups of 1,024 sound updates, the mixer reused 78.93% of eligible voice results. R806 prepared decoded samples alone. Its longest flight interval lasted 653.05 ms outside the fleet battle, with 547.45 ms of CPU time on the graphics submission thread.
+
+The last two columns measure the data copied for the graphics worker and the time spent preparing that copy. R804, R810 and R814 copied over six times as much per fleet frame as either control. This makes it hard to attribute differences in frame time to audio alone. The flights used identical controls. R692 and R696 used the same executable. Fleet frames contain at least 8,000 draw commands. Each stretch covers 60 consecutive fleet frames.
+
 ### Can the CubeXX reduce long stutters during the Endor flight?
 
 The two flights with three uniform buffers had zero and two intervals over 80 ms. The two flights with two buffers had 57 and 63. The fleet battle remained below 30 fps in all four runs. R812 reached 34.02 fps across the flight, but 206 of 252 fleet frames took longer than 1/30 second.
