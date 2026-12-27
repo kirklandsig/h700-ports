@@ -6,6 +6,22 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### How close is Rogue Leader to a steady 30 fps during the Endor fleet fight?
+
+R788 averaged 31.67 fps over the flight on an RG CubeXX. During the fleet fight, it delivered 25.69 fps and missed the 33.33 ms deadline on 321 of 351 frames. All 60 frames in its slowest continuous stretch took longer than the budget. The main thread alone used 40.49 ms of CPU time per frame there.
+
+| Development test | Flight fps | Fleet fps | Late fleet frames | Slowest 60, mean interval | Late in that stretch | Graphics wait per fleet frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Reference | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 2.66 ms |
+| R696 Reference repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 2.26 ms |
+| R782 Mixed index widths | 32.35 | 25.43 | 323 of 359 | 42.75 ms | 60 of 60 | 2.40 ms |
+| R784 Shared audio work and memory reuse | 31.30 | 26.63 | 239 of 273 | 38.30 ms | 59 of 60 | 3.48 ms |
+| R788 Separate wake signal | 31.67 | 25.69 | 321 of 351 | 42.89 ms | 60 of 60 | 3.30 ms |
+
+Fleet frames have at least 8,000 draw commands. Each slowest stretch covers 60 consecutive fleet frames. Graphics wait is already included in the frame time. The two reference runs used the same executable. Workloads varied across runs, so these results cannot rank small differences between builds.
+
+R782 tested narrower indices where possible. R784 combined shared audio mixing and graphics memory reuse. R788 gave the graphics worker a dedicated wake signal. None held 30 fps through the battle. The player download is unchanged.
+
 ### Did moving audio mixing to a second core help Rogue Leader at Endor?
 
 The RG CubeXX spent less main-thread time mixing audio, but the fleet fight still fell below 30 fps. R774 shared independent voices between two cores. R780 also batched uninterrupted voices and kept mixing on the game thread when the graphics queue had work pending. That queue check kept 22.5% of the first 59,393 lists on the game thread.
