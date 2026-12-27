@@ -6,6 +6,23 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Can Rogue Leader prepare sound effects early during the Endor fleet battle?
+
+In a CubeXX test, accounting for the stereo mix let the port predict the exact reverb inputs for 8,446 of 8,448 channel blocks in heavy combat. The two misses mean the game still needs to check the actual inputs before using an early result. The normal audio path handled every block. This test measured prediction accuracy. The player build is unchanged.
+
+The table shows frame pacing from separate flights with the same controls. R820 averaged 32.96 fps over the flight and 26.72 fps in the fleet fight. In its slowest 60 consecutive fleet frames, only two met the 33.33 ms target.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Mean interval in slowest 60 fleet frames | Late in those 60 | Longest fleet frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R692 Control | 32.10 | 27.42 | 178 of 222 | 38.62 ms | 56 of 60 | 69.74 ms |
+| R696 Control repeat | 33.33 | 27.27 | 173 of 221 | 38.08 ms | 58 of 60 | 130.20 ms |
+| R820 Three uniform buffers and texture recovery | 32.96 | 26.72 | 239 of 284 | 39.12 ms | 58 of 60 | 89.30 ms |
+| R826 Private audio buffer | 31.93 | 27.44 | 183 of 224 | 38.30 ms | 59 of 60 | 59.36 ms |
+
+Fleet frames had at least 8,000 draw commands. R692 and R696 ran the same executable. The audio diagnostics used groups of 256 sound command lists recorded during flight, with an average of at least 8,000 draw commands per frame across each heavy group. Each list had three channels.
+
+In the first diagnostic, R834 matched 1,792 of 5,376 channel blocks. The filter history matched throughout, but a stereo mixing step changed two channels before reverb. R838 applied that step to a private copy and checked the samples and filter inputs against the game. It matched 99.98% in the heavy groups. A separate run recorded 4,270 interrupt checks before the effects finished, so moving the work also requires preserving the order of those checks.
+
 ### Can the RG CubeXX keep 30 fps in the Endor fleet fight?
 
 R826 averaged 31.93 fps across the flight and 27.44 fps in the fleet battle. The slowest 60 consecutive fleet frames averaged 38.30 ms. Only one of those frames met the 33.33 ms target. The player download is unchanged.
