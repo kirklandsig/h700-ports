@@ -10,11 +10,19 @@ The [games table](README.md#games) lists releases and playable development build
 
 The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.31 fps** with the corrected controller. Its slowest five seconds averaged **24.29 fps**. All 162 samples with the trigger down had a hostile unit selected. The previous controller followed a friendly team in this checkpoint. The change is confined to the automated test.
 
-[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **29.22 and 31.32 fps** with eight more vertex programs running as native ARM code. The slowest five seconds averaged **11.79 and 26.98 fps**. The same build still has severe drops in some fights. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. The repeat missed 1,107 of 3,601 frame deadlines. In the first run, the graphics thread spent 53.75 ms per frame waiting for commands during the slowest 60 frames. The player builds are unchanged.
+[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **29.22, 31.32 and 30.81 fps** with eight more vertex programs running as native ARM code. The slowest five seconds averaged **11.79, 26.98 and 24.29 fps**. None held 30 fps throughout combat. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. The third run missed 1,035 of 2,960 deadlines and had 39 late frames in a row. The player builds are unchanged.
 
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### Did decoding audio in pairs improve the Endor fleet battle?
+
+**No measurable gain.** In R962, all 3,327 live comparisons with the previous decoder matched across 5,767,168 reported blocks. The flight averaged 32.47 fps, but fleet combat averaged **25.98 fps**. Of 320 fleet frames, 289 took longer than 1/30 second. The longest stretch that met the deadline lasted two frames.
+
+The flight crossed the fleet threshold in three fights. The opening battle averaged 26.38 fps with 194 of 221 frames late. A later fight averaged 25.19 fps with 93 of 97 late, and another contributed just two frames, both late. R932 and R934 reached that threshold only in the opening fight.
+
+Comparing only the opening fight, we matched 31 groups by draw count in steps of 25 and weighted each by the smallest sample, for 146 frames per test. Frame times averaged 36.58 ms in R932, 36.74 ms in R934 and 37.59 ms in R962. The audio change stays out of the player build.
 
 #### How much of the later slowdown comes from sound?
 
@@ -55,6 +63,7 @@ Every continuous 60-frame span in this table took more than two seconds to displ
 | R956 Measure four stages | 32.13 | 25.12 | 286 of 307 | 62.11 ms | 69.18 ms | 89 | 60 | 1 / 0 |
 | R958 Four audio samples per filter pass | 32.57 | 26.28 | 215 of 244 | 62.75 ms | 67.34 ms | 51 | 56 | 0 / 0 |
 | R960 R932 with ten more pipelines preloaded | 34.17 | 26.56 | 187 of 220 | 55.50 ms | 63.40 ms | 65 | 59 | 0 / 0 |
+| R962 Decode partial audio blocks in pairs | 32.47 | 25.98 | 289 of 320 | 53.86 ms | 62.27 ms | 70 | 53 | 0 / 0 |
 
 We counted frames under player control with at least 8,000 draw commands. The p99 column gives the time within which 99% of those frames finished. We compared the first and later fights in R956 in 19 shared groups of 25 draws, each weighted by its smaller frame count. The total weight was 51. Both groups averaged about 8,980 draws per frame.
 
