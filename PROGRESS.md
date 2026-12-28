@@ -6,6 +6,25 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Can the RG CubeXX hold 30 fps in the Endor fleet battle?
+
+**The Endor flight averaged over 31 fps in all three tests. Inside the fleet battle, it averaged 25.30 to 26.56 fps.** The longest stretch of late fleet frames rose from 38 in the comparison run to 49 with longer polling and 75 with the new triangle check. The regular player build stays unchanged.
+
+| RG CubeXX test | Flight fps | Lowest 5 s, fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Flight p99 | Flight frames over 80 ms | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Comparison run | 32.72 | 23.65 | 26.28 | 225 of 269 | 39.50 ms | 52 | 46.47 ms | 1 | 0 / 0 |
+| R882 Longer graphics worker polling | 32.90 | 24.62 | 26.56 | 196 of 225 | 38.76 ms | 59 | 46.67 ms | 5 | 1 / 0 |
+| R884 Eight triangles per check | 31.45 | 24.56 | 25.30 | 394 of 419 | 40.95 ms | 60 | 48.71 ms | 4 | 0 / 0 |
+
+* **R882** kept the graphics worker awake longer after a command. Of the first 131,072 times it found an empty queue, the next command arrived during the extended wait 16,646 times. The fleet average rose by 0.28 fps. The flight had one audio gap and five frames over 80 ms.
+* **R884** returned to the original polling interval and checked eight triangles at a time. The new path handled 40.8% of the candidate indices in complete reporting windows. All 60 frames in its slowest fleet stretch took longer than 1/30 second.
+
+The tests used the same early handoff, grouped visibility checks, third uniform buffer and cached programs. Each included at least 98,295 visibility comparisons with zero recorded mismatches. These checks do not cover every aspect of the image or mission. The early handoff is still experimental.
+
+Flight covers player control. Fleet counts frames with at least 8,000 draws before batching. A frame was late if more than 1/30 second passed between display returns. The slowest 60 are consecutive fleet frames. The p99 column gives the time in which 99% of flight frames finished.
+
+The encounters varied. To compare similar loads, we grouped fleet frames by draw count in steps of 100. We weighted each of 14 shared groups by the smallest sample from the three runs, for a total weight of 203. The average intervals were 38.00 ms, 37.60 ms and 39.22 ms respectively. None met the 33.33 ms target.
+
 ### Does another graphics buffer reduce pauses in Rogue Leader?
 
 **Rogue Squadron II on the RG CubeXX had fewer long pauses during the Endor flight.** With the same early handoff and grouped visibility checks, the count of frames over 80 ms fell from 73 to one. The fleet battle still missed 225 of 269 deadlines.
