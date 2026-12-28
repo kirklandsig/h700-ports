@@ -6,6 +6,27 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Do grouped memory reads help Rogue Leader in the Endor fleet battle?
+
+**R922 averaged 26.71 fps in the fleet battle and 32.22 fps during player control.** Every dense frame in this run came from the first engagement. R912 averaged 26.95 fps in that same engagement and encountered another 86 dense frames later. The difference in later combat makes the fleet averages hard to compare.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff reference | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R912 Extended compiler profile | 32.87 | 26.36 | 258 of 306 | 54.38 ms | 58.05 ms | 50 | 58 | 0 / 0 |
+| R916 Preserve registers for memory calls | 32.67 | 26.01 | 357 of 393 | 60.22 ms | 66.44 ms | 70 | 60 | 0 / 0 |
+| R922 Grouped word reads with new profile | 32.22 | 26.71 | 187 of 219 | 54.60 ms | 64.79 ms | 47 | 59 | 0 / 0 |
+
+The RG CubeXX ran the same control sequence with the same graphics and sound settings and 804 preloaded graphics pipelines. Fleet frames contain at least 8,000 draws before batching. A late frame took more than 1/30 second. The p99 column gives the time within which 99% of fleet frames finished. The audio counters cover the full flight.
+
+R922 groups 669 word reads into 328 sequences of two to four words across 13 modules. If the entire range lies in main memory the game checks it once. Otherwise each read follows the original path in order. We also rebuilt the compiler profile from 112 consecutive fleet intervals in a separate recording. That recording had one audio gap. We excluded it from the speed comparison. R922 matched all 99,319 sampled visibility checks.
+
+**How did the first engagement compare?** We grouped fleet frames into bands of 25 draws, weighting each of the 29 shared bands by its smallest sample count across the four runs. The total weight was 147. Mean frame times were 37.84 ms for R878, 37.16 ms for R912, 37.58 ms for R916 and 37.34 ms for R922. R922 used 32.38 ms of game thread CPU time per matched frame compared with 31.07 ms for R912.
+
+**Where does the game fall behind?** In R922 the 47 frames with at least 9,000 draws averaged 25.72 fps. Of those, 45 arrived late and 38 took more than 33.33 ms on the game thread alone. Across the fleet encounter, every one of the 159 overlapping groups of 60 consecutive frames took longer than two seconds to display. Game thread CPU time alone exceeded two seconds in 57 groups. The slowest group took 2.329 seconds to display and 2.033 seconds on the game thread, including 1.369 seconds of draw work.
+
+The six frames over 80 ms during player control all occurred later in the flight, outside the fleet sample. The two longest took 164.87 and 167.36 ms. Their graphics submission thread used 118.37 and 114.69 ms of CPU time respectively. Those hitches need a separate check. We kept the installed build unchanged.
+
 ### Does changing memory calls help Rogue Leader in the Endor fleet battle?
 
 **Two RG CubeXX flights averaged 32.67 and 33.21 fps overall. Both fell to about 26 fps against the fleet.** The second build missed fewer frames in a row, but it encountered only 44 dense frames after the first engagement. The first build encountered 173. We kept the installed player build unchanged.
