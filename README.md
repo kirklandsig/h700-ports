@@ -26,8 +26,8 @@ Halo 2 and Rogue Leader both drop below 30 fps. The averages above come from sep
 
 **How close are the experimental builds to a steady 30 fps?**
 
-* [Rogue Leader at Endor](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames) averaged **23.13 fps in the fleet battle** with the regular memory wait and **26.28 fps** with an experimental early handoff. The latter still missed 225 of 269 deadlines. [Compare other renderer tests](PROGRESS.md#can-the-rg-cubexx-hold-30-fps-in-the-endor-fleet-battle).
-* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-did-four-changes-to-halo-2-drawing-affect-the-metropolis-fight) averaged **26.67 to 29.26 fps** across four moving Scorpion tests at 480 by 360 with reduced detail and effects. Even the fastest missed 59 of 60 deadlines in its slowest stretch of moving fire.
+* [Rogue Leader at Endor](PROGRESS.md#can-sharing-graphics-work-smooth-out-the-endor-fleet-battle) averaged **25.34 to 26.75 fps in the fleet battle** across three new tests. The fastest missed 216 of 257 deadlines. [Compare the regular memory wait and early handoff](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames).
+* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#what-limits-halo-2-during-the-metropolis-tank-fight-on-the-rg-cubexx) averaged **28.14 to 29.13 fps** in three moving Scorpion tests at 480 by 360 with reduced detail and effects. The fastest missed 55 of 60 deadlines during its slowest stretch of moving fire.
 
 The table above gives player build results. We ran the experiments on the same handheld with separate development builds.
 

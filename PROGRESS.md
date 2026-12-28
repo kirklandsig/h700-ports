@@ -6,6 +6,33 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Can sharing graphics work smooth out the Endor fleet battle?
+
+**R892 led the three new tests at 26.75 fps in the fleet battle.** It missed 216 of 257 frame deadlines. The player build stays unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff reference | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R890 Graphics worker on cores 0 to 2 | 31.84 | 25.34 | 466 of 494 | 62.28 ms | 69.41 ms | 93 | 60 | 0 / 0 |
+| R892 Two threads copy graphics data | 33.39 | 26.75 | 216 of 257 | 57.38 ms | 66.75 ms | 29 | 54 | 0 / 0 |
+| R894 Reuse untouched texture pages | 33.65 | 26.67 | 272 of 310 | 52.66 ms | 63.55 ms | 96 | 60 | 2 / 0 |
+
+All four runs used the same automated flight, graphics settings, sound and experimental early handoff on one RG CubeXX. That handoff lets the game continue while the renderer reads a private copy of the data it still needs. R878 is the reference from the previous comparison.
+
+* **R890** allowed the graphics worker to run on any of three cores. It had 494 fleet frames, almost twice as many as R878. The handheld kept its usual CPU governor.
+* **R892** let the graphics worker help the game thread copy data when the worker was free. It copied 40.1% of the bytes across the fleet frames. The whole operation averaged 0.83 ms per frame.
+* **R894** tested reuse of untouched texture pages. The game copied 227 KiB per fleet frame on average. The snapshot took 0.71 ms per frame. The last periodic report counted 45,294 uses of recovered pages, including 556 checks against the original bytes.
+
+Fleet frames contain at least 8,000 draw commands. A late frame took longer than 1/30 second. The p99 column gives the time in which 99% of fleet frames finished. The streak and slowest 60 columns count only consecutive fleet frames. We also compared mean frame times at similar draw counts. The means were R878 37.94 ms, R890 39.08 ms, R892 37.56 ms, R894 37.48 ms. We used 14 groups of 100 draws and weighted each by its smallest frame count across all four flights, for a total weight of 197.
+
+#### Did splitting the copy help?
+
+At similar draw counts and copy sizes, R878 averaged 37.75 ms per frame and R892 averaged 37.34 ms. The copy itself took 0.881 and 0.873 ms. The share of late frames rose from 81.01% to 83.22%. The comparison used 23 groups of 100 draws and 32 KiB each, with a total weight of 203. This single pair of flights gives us little reason to change the player build.
+
+#### How much time did the game spend waiting between frames?
+
+A separate trace (R888) measured 223 fleet frames. The game thread used 34.68 ms of CPU time per frame. After the overlapping simulation work, the gap up to the start of the next command stream averaged 1.87 ms. The CPU was busy for 1.00 ms of that gap. Only 10 of 223 gaps contained at least 4 ms off the CPU. This limits how much time we could recover by starting the next frame earlier. We excluded this instrumented run from the table.
+
 ### Why does the Endor fleet battle still drop frames?
 
 **With the regular memory wait, the combined renderer averaged 23.13 fps in the fleet battle. The experimental early handoff averaged 26.28 fps.** We compared the same two changes on both paths. The renderer checks groups of vertices together and rotates through three buffers for shader parameters.
