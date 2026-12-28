@@ -6,6 +6,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### Does the Endor fleet battle hold 30 fps after checking saved vertex arrays?
+
+**Rogue Leader averaged 32.52 fps during player control and 26.02 fps in the fleet battle on the RG CubeXX.** In R866, 283 of 307 fleet frames ran late. All 60 frames in the slowest continuous stretch missed the deadline. The handheld still uses the normal wait for regular play.
+
+| RG CubeXX test | Flight fps | Lowest 5 s, fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R866 Check saved vertex arrays during early handoff | 32.52 | 24.86 | 26.02 | 283 of 307 | 39.98 ms | 60 | 1 / 0 |
+| R868 Reuse matrix loads, normal wait | 30.08 | 22.47 | 23.22 | 225 of 226 | 43.58 ms | 60 | 1 / 0 |
+
+R866 fixes a gap in the earlier experiment. When the game resumes while graphics work continues, the visibility check now reads indexed vertex positions from the saved array. The log confirms at least 1,900,544 such lookups. The last report showed 97,271 sampled visibility comparisons with no differences across the run. That check covers draw decisions. It cannot establish that every rendered frame was correct. The flight also had one audio gap.
+
+R868 keeps the normal wait and reuses each loaded matrix row across four vertices. Its last report showed 105,463 sampled comparisons with no differences. These runs test separate changes. Both started with 496 cached graphics programs, including the one R862 compiled during a transition. The earlier five runs started with 495.
+
+Flight timing covers player control. Fleet timing uses frames with at least 8,000 draws before batching. We count an interval longer than 1/30 second between display returns as late. The slowest 60 are consecutive fleet frames.
+
 ### How much does waiting for graphics cost in the Endor fleet battle?
 
 **Rogue Leader averaged 23.02 fps in the fleet fight with the normal wait for graphics to finish reading game memory.** A test that saved the data still in use and let the game resume earlier reached 27.16 fps. The newer test missed 187 of 224 fleet deadlines. We kept the normal wait for players.
