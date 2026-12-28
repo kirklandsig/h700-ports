@@ -6,6 +6,30 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Did reusing vertex checks smooth out the Endor fleet battle on the RG CubeXX?
+
+**The two repeat flights each averaged 27.08 fps in fleet combat.** Neither method for reusing vertex checks improved the opening fight. A separate change to frame setup reached **26.99 fps** in the battle, with 182 of 222 frames late. The installed player build stays unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R912 Extended compiler profile | 32.87 | 26.36 | 258 of 306 | 54.38 ms | 58.05 ms | 50 | 58 | 0 / 0 |
+| R936 Same R912 build repeated | 32.89 | 27.08 | 177 of 220 | 53.43 ms | 75.99 ms | 22 | 53 | 0 / 0 |
+| R932 Eight vertices per scan | 34.21 | 27.17 | 177 of 223 | 54.62 ms | 80.79 ms | 48 | 43 | 0 / 0 |
+| R934 Same R932 build repeated | 33.94 | 27.08 | 179 of 221 | 55.10 ms | 66.83 ms | 77 | 54 | 0 / 0 |
+| R938 Retain vector results from R932 | 32.34 | 24.74 | 417 of 445 | 54.42 ms | 65.67 ms | 113 | 60 | 1 / 0 |
+| R940 Retain scalar results from R932 | 34.40 | 26.46 | 192 of 221 | 59.28 ms | 70.92 ms | 101 | 60 | 0 / 0 |
+| R942 Check for an open frame at command entry | 33.22 | 26.99 | 182 of 222 | 64.71 ms | 65.70 ms | 32 | 56 | 0 / 0 |
+
+Each row covers a controlled Endor flight with the same graphics settings and sound enabled. R936 repeated the R912 executable. R934 repeated R932, which scans eight vertices at a time in a common format. We counted frames with at least 8,000 draws as fleet combat. A late frame took longer than 1/30 second. We measured the longest late streak and the slowest 60 consecutive frames within continuous stretches of fleet combat.
+
+**How much did the battle vary?** R938 encountered another 225 fleet frames later in the flight. All were late, averaging 23.31 fps. R940 had just one later fleet frame. To compare the same fight we grouped the first engagement by draw count in bands of 25. All seven runs shared 26 bands. We weighted each band by its smallest sample, for a total weight of 101. R932 and its repeat averaged 36.60 and 36.55 ms per frame. R938 and R940 took 38.25 and 37.55 ms. The target is 33.33 ms.
+
+**Did the graphics worker finish sooner?** R938 and R940 remembered the largest vertex index in a block of immutable commands. R938 saved the results for groups of fields and R940 saved them individually. R940 skipped 441.8 million index comparisons through the last report. All 19,910 checks against the original calculation passed. Yet in the matched opening fight, the game waited 5.83 ms per frame for graphics commands to finish, up from 3.53 and 3.85 ms in the two runs with the original scan.
+
+**What changed with frame setup?** R942 checked whether a frame was already open before calling the setup function for each graphics command. In the matched fight, the graphics wait fell to 3.12 ms but game thread CPU time rose to 31.04 ms from 30.64 and 30.52 ms. The resulting frame time was 36.97 ms. All 107,511 sampled visibility decisions matched the reference.
+
+R942 had no recorded audio gaps or drops. The longest of its 6,808 controlled frames took 65.70 ms. All 160 overlapping sequences of 60 consecutive fleet frames took more than two seconds. The slowest averaged 26.01 fps. The CPU cooling state was active at five of 58 sample points. All 58 clock readings were 1,512 MHz for the CPU and 696 MHz for the GPU. They cannot rule out changes between readings.
+
 ### Can a faster vertex scan keep Rogue Leader at 30 fps during the Endor fleet battle?
 
 **Rogue Leader averaged 27.17 fps in fleet combat and 34.21 fps across the Endor flight.** R932 checked eight vertices at once in a common ten-byte format. Of 223 fleet frames, 177 took longer than the 30 fps budget. The flight had no recorded audio gaps or drops.
