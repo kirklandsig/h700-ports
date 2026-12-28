@@ -6,6 +6,26 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Can reusing command lengths keep Rogue Leader at 30 fps in the Endor fleet battle?
+
+**Both tests dipped below 30 fps in the Endor fleet battle on the RG CubeXX.** R896 and R900 reused command lengths for protected display lists that used just one vertex format and left the format registers unchanged. The renderer received every original command. Full processing confirmed 14,718 sampled decisions in R896 and 14,835 in R900. The player build stays unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff reference | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R890 Wider core selection | 31.84 | 25.34 | 466 of 494 | 62.28 ms | 69.41 ms | 93 | 60 | 0 / 0 |
+| R894 Earlier page tracking | 33.65 | 26.67 | 272 of 310 | 52.66 ms | 63.55 ms | 96 | 60 | 2 / 0 |
+| R896 Reuse command lengths | 31.61 | 25.51 | 317 of 344 | 57.25 ms | 71.00 ms | 34 | 59 | 1 / 0 |
+| R900 Page tracking and command lengths | 31.78 | 25.49 | 409 of 440 | 56.85 ms | 64.35 ms | 69 | 60 | 0 / 0 |
+
+The fleet sample covers frames with at least 8,000 draws. A late frame took longer than 1/30 second. The slowest 60 column counts late frames in the slowest stretch of 60 consecutive fleet frames. Audio counts cover the whole flight. All runs used the same cached graphics programs.
+
+R896 copied 993 KiB of graphics data per fleet frame, compared with 324 KiB for R878. This difference makes it hard to isolate the cost of command processing. R900 combined command reuse with the way R894 tracked unmodified memory pages. R894 copied 227 KiB per frame and R900 copied 261 KiB. We grouped frames by draw count and copy size, in steps of 100 draws and 32 KiB. Only 7 groups overlapped (total weight 56). In that sample, frames took 36.51 ms for R894 and 41.10 ms for R900. The share over budget was 82.9% for R894 and 100.0% for R900. Frames with similar draw counts and copy sizes can occur at different points in the battle.
+
+**Does the timing change during the flight?** We also compared the sampling interval with the most fleet frames in each run. Both fell at the same point in the flight and averaged about 8,840 draws per frame. R894 averaged 37.96 ms per frame with 147 of 161 frames late. R900 averaged 38.27 ms with 144 of 157 late. In a later sample from R900, all 70 fleet frames used more than 33.33 ms of game thread CPU time alone, averaging 39.43 ms. Reducing waits alone cannot bring that sample to 30 fps.
+
+**How much of the copy could we avoid?** In a separate diagnostic, R898 recorded when the renderer finished processing each replacement of an array, texture or palette. It still copied the full set of resources. Across 231 fleet frames, 3.63% of those bytes belonged only to bindings that had already been replaced. That works out to about 37 KiB of 1,021 KiB per frame. None of the 544,103 checked reads in these frames touched those earlier ranges. This covers one flight and does not establish safety on other missions.
+
 ### Can sharing graphics work smooth out the Endor fleet battle?
 
 **R892 led the three new tests at 26.75 fps in the fleet battle.** It missed 216 of 257 frame deadlines. The player build stays unchanged.
