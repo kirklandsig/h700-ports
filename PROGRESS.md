@@ -6,6 +6,47 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### What slows down Rogue Leader after the first Endor fleet battle?
+
+**R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+| RG CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R932 Eight vertices per scan | 34.21 | 27.17 | 177 of 223 | 54.62 ms | 80.79 ms | 48 | 43 | 0 / 0 |
+| R934 Same R932 build repeated | 33.94 | 27.08 | 179 of 221 | 55.10 ms | 66.83 ms | 77 | 54 | 0 / 0 |
+| R956 Measure four stages | 32.13 | 25.12 | 286 of 307 | 62.11 ms | 69.18 ms | 89 | 60 | 1 / 0 |
+| R958 Four audio samples per filter pass | 32.57 | 26.28 | 215 of 244 | 62.75 ms | 67.34 ms | 51 | 56 | 0 / 0 |
+| R960 R932 with ten more pipelines preloaded | 34.17 | 26.56 | 187 of 220 | 55.50 ms | 63.40 ms | 65 | 59 | 0 / 0 |
+
+We counted frames under player control with at least 8,000 draw commands. The p99 column gives the time within which 99% of those frames finished. We compared the first and later fights in R956 in 19 shared groups of 25 draws, each weighted by its smaller frame count. The total weight was 51. Both groups averaged about 8,980 draws per frame.
+
+| Time per matched frame | Opening fight | Later fight |
+| --- | ---: | ---: |
+| Display interval | 38.49 ms | 42.87 ms |
+| Game thread CPU | 34.33 ms | 40.31 ms |
+| Preparation | 21.28 ms | 24.31 ms |
+| Graphics synchronization | 1.90 ms | 1.54 ms |
+| Display copy | 0.36 ms | 0.31 ms |
+| Game work after the copy | 9.79 ms | 13.21 ms |
+
+The last four rows break down most of the game thread's CPU time. Preparation and work after the copy both grew. Samples put about 1.64 ms of the increase in sound processing and resampling across those two stages. Collision checks also cost more after the copy. Sampling estimates how the time divides among routines. The timings themselves come from thread clocks.
+
+The slowest 60 fleet frames took 2.67 seconds to display. The game thread alone used 2.44 seconds of CPU time. A separate 227.33 ms hitch occurred at 6,810 draws, outside the fleet sample. The submission thread used 167.57 ms of CPU time during that frame.
+
+**Large hitches outside fleet combat.** Across 15 development flights through R958, the submission thread used more than 80 ms on 17 of 101,350 frames under player control. All 17 occurred below the fleet threshold. A graphics program status message appeared between the previous and current submission records for 13 of them. These messages are rate limited and include cumulative counts, so they cannot establish which operation caused the delay.
+
+**Does preloading more graphics pipelines prevent hitches?** R958 first used ten additional pipelines across eight frames. In five of those frames the submission thread spent over 100 ms on the CPU. Only one of the five happened during player control. That frame lasted 160.69 ms, including 114.06 ms of submission CPU time.
+
+R960 used the R932 executable and the same graphics programs. We kept all 804 existing entries and preloaded those ten additional pipelines. The longest frame under player control was 67.35 ms across 6,805 frames. Neither R960 nor the original R934 repeat had any player frames over 80 ms. R932 had two. This is too little evidence to attribute the difference to preloading.
+
+All three flights reached the fleet threshold only in the opening battle. Comparing 31 shared groups of 25 draws with total weight 140, R960 took 37.68 ms per frame versus 36.60 and 36.66 ms for R932 and R934. Preloading showed no improvement in sustained fleet performance. The cooling system reported a nonzero state in three of 58 R960 checks, with the same sampled CPU and GPU frequencies throughout.
+
+**Can audio work be reduced without losing samples?** R958 processed four variable-rate samples together. On the emulated Cortex-A53 it reproduced 7,391,648 reference samples and the game memory from 2,048 sound command lists. On the CubeXX it took the new path for 5,413,875 of 6,029,312 blocks through the last report, with 3,155 checks passing. The flight had no recorded audio gaps or drops.
+
+The opening fight averaged 26.62 fps in R958. We compared that fight with two flights using the original filter in 33 shared draw count groups. Applying the same weights gave 37.20 ms per frame in R958 versus 36.53 and 36.98 ms in R932 and R934. All 22 later fleet frames in R958 missed the deadline. We kept the original filter.
+
+These are private development tests. The player download is unchanged.
+
 ### Why does Rogue Leader slow down later in the Endor fleet battle?
 
 **The opening battle averaged 27.15 fps in R950. Its later fleet encounters averaged 25.29 fps.** The slowest 60 consecutive fleet frames averaged **22.72 fps**. All 60 missed the deadline, with the game thread alone using 41.42 ms per frame. A steady 30 fps allows 33.33 ms.
