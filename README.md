@@ -26,8 +26,8 @@ Halo 2 and Rogue Leader both drop below 30 fps. The averages above come from sep
 
 **How close are the experimental builds to a steady 30 fps?**
 
-* [Rogue Leader at Endor](PROGRESS.md#can-reusing-command-lengths-keep-rogue-leader-at-30-fps-in-the-endor-fleet-battle) averaged **25.49 to 25.51 fps in the fleet battle** in the two tests of command length reuse. The fastest missed 317 of 344 deadlines. [Compare the regular memory wait and early handoff](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames).
-* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-moving-graphics-work-to-another-core-help-halo-2-in-metropolis) averaged **27.92 to 28.51 fps** in three moving Scorpion tests at 480 by 360 with reduced detail and effects. The fastest missed 60 of 60 deadlines during its slowest stretch of moving fire.
+* [Rogue Leader at Endor](PROGRESS.md#do-faster-vector-and-collision-checks-keep-rogue-leader-at-30-fps-at-endor) averaged **26.23 and 26.29 fps in the fleet battle** after changes to vector math and collision checks. Both flights averaged over 30 fps across the full route. [Compare the regular memory wait and early handoff](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames).
+* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-reusing-vertex-layouts-keep-halo-2-at-30-fps-on-the-metropolis-bridge) averaged **27.30 fps** in the latest moving Scorpion test at 480 by 360 with reduced detail and effects. Only one of the slowest 60 consecutive frames of driving and firing met the 30 fps deadline.
 
 The table above gives player build results. We ran the experiments on the same handheld with separate development builds.
 

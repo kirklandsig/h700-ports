@@ -6,6 +6,20 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Do faster vector and collision checks keep Rogue Leader at 30 fps at Endor?
+
+**Both flights averaged over 30 fps, but the fleet battle averaged 26.23 and 26.29 fps.** In R904, 200 of 232 fleet frames took longer than 1/30 second. The game missed 56 deadlines in a row. We kept the usual player build.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff reference | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R902 Vector math | 32.19 | 26.23 | 622 of 659 | 55.46 ms | 74.02 ms | 90 | 58 | 0 / 0 |
+| R904 Vector math and collision checks | 31.60 | 26.29 | 200 of 232 | 59.14 ms | 61.10 ms | 56 | 59 | 0 / 0 |
+
+R902 checked whether another step in the vector length calculation would change any bits. When the result was already stable, it stopped. R904 also simplified the checks for where a line meets a collision box. The last periodic reports recorded 19,905 vector checks in R902, 19,541 in R904 and 11,455 collision checks in R904 against the original calculations. All sampled results matched. The tests kept the original rendering settings and used the same cached graphics programs.
+
+The fleet sample includes frames with at least 8,000 draws. Fleet p99 is the time within which 99% of those frames finished. The last two columns count late frames in the slowest 60 consecutive fleet frames and audio events across the entire flight. Combat varied between runs. Even when we compared frames with exactly the same number of draws, the mean intervals were 37.82 ms for R878, 38.16 ms for R902 and 38.02 ms for R904. That small sample covered 35 shared draw counts and showed no clear gain.
+
 ### Can reusing command lengths keep Rogue Leader at 30 fps in the Endor fleet battle?
 
 **Both tests dipped below 30 fps in the Endor fleet battle on the RG CubeXX.** R896 and R900 reused command lengths for protected display lists that used just one vertex format and left the format registers unchanged. The renderer received every original command. Full processing confirmed 14,718 sampled decisions in R896 and 14,835 in R900. The player build stays unchanged.
