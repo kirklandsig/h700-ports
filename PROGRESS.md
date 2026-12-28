@@ -10,11 +10,27 @@ The [games table](README.md#games) lists releases and playable development build
 
 The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.31 fps** with the corrected controller. Its slowest five seconds averaged **24.29 fps**. All 162 samples with the trigger down had a hostile unit selected. The previous controller followed a friendly team in this checkpoint. The change is confined to the automated test.
 
-[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.34 and 29.65 fps** in the two tests with texture reuse. After we prepared one more material at startup, the worst frame on the climb fell from 393 to 65 ms. Combat still dropped below 30 fps. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. The latest test missed 1,124 of 2,588 frame deadlines. Its slowest five seconds averaged 25.56 fps. The player builds are unchanged.
+[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **29.22 and 31.32 fps** with eight more vertex programs running as native ARM code. The slowest five seconds averaged **11.79 and 26.98 fps**. The same build still has severe drops in some fights. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. The repeat missed 1,107 of 3,601 frame deadlines. In the first run, the graphics thread spent 53.75 ms per frame waiting for commands during the slowest 60 frames. The player builds are unchanged.
 
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### How much of the later slowdown comes from sound?
+
+At similar draw counts, the game thread in R956 used **5.97 ms more CPU time per frame** in the later battle. Three audio routines accounted for an estimated 2.26 ms of that increase.
+
+| Game thread work | First fight | Later fight | Increase |
+| --- | ---: | ---: | ---: |
+| Audio command builder | 0.50 ms | 1.12 ms | 0.62 ms |
+| DSP processing | 1.11 ms | 1.92 ms | 0.81 ms |
+| Resampling | 0.43 ms | 1.26 ms | 0.83 ms |
+| Other game thread work | 32.30 ms | 36.01 ms | 3.71 ms |
+| Total | 34.33 ms | 40.31 ms | 5.97 ms |
+
+We grouped fleet frames in bands of 25 draw calls. The fights shared 19 bands. Each band had the weight of the smaller sample, for a total weight of 51 frames per fight. The estimates use CPU samples from the two phases that contain these routines. Other work can include audio calls outside the three named routines. We rounded each value independently.
+
+Across all 89 later fleet frames, the rest of the game thread still exceeded 33.33 ms on 87 frames after subtracting those estimates. These measurements help identify where to work. They do not predict how much faster a change will run.
 
 #### Why do the opening and later Endor fights need different fixes?
 
