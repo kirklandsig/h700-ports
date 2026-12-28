@@ -6,6 +6,26 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Does changing the code layout keep Rogue Leader at 30 fps in the Endor fleet battle?
+
+**R910 averaged 32.64 fps across the flight and 25.48 fps in the fleet battle.** It missed 365 of 392 fleet deadlines, including 63 in a row. We kept the existing player build.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff reference | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R904 Vector math and box tests | 31.60 | 26.29 | 200 of 232 | 59.14 ms | 61.10 ms | 56 | 59 | 0 / 0 |
+| R906 Reuse vector results | 31.18 | 25.90 | 210 of 235 | 58.71 ms | 61.43 ms | 55 | 55 | 1 / 0 |
+| R908 Inline child box tests | 33.32 | 25.05 | 366 of 396 | 59.36 ms | 66.39 ms | 74 | 60 | 0 / 0 |
+| R910 Profile-guided branch layout | 32.64 | 25.48 | 365 of 392 | 59.43 ms | 62.50 ms | 63 | 53 | 0 / 0 |
+
+All five flights used the same controls, graphics settings, audio settings and 804 preloaded pipelines. Fleet frames have at least 8,000 draws before batching. A frame is late if it takes longer than 1/30 second. Fleet p99 is the time within which 99% of those frames finished. The audio counts cover the full flight.
+
+R906 and R908 tested separate changes to R904. R906 reused about 77% of normalization results after checking the inputs. It logged one audio gap. R908 moved the collision test into the function that visits each child box. Only 1,059,250 of 12,126,006 direct tests took the simpler path for a segment with zero radius. Both runs were slower than R904 in the fleet sample.
+
+R910 started from R878. We used a recorded fleet profile to place frequently executed instructions closer together. The code changed in 812 of the 1,095 translated game functions we inspected. The game thread averaged 34.81 ms of CPU time per fleet frame, already over the 33.33 ms budget.
+
+Only 12 exact draw counts occurred in all five tests. R910 looked faster in this small sample. Grouping frames in bands of 25 draws covered 31 groups with a combined weight of 152. We used the smallest count per band across the five runs. R878 averaged 37.52 ms and R910 averaged 38.86 ms in this comparison. The change showed no consistent gain.
+
 ### Do faster vector and collision checks keep Rogue Leader at 30 fps at Endor?
 
 **Both flights averaged over 30 fps, but the fleet battle averaged 26.23 and 26.29 fps.** In R904, 200 of 232 fleet frames took longer than 1/30 second. The game missed 56 deadlines in a row. We kept the usual player build.
