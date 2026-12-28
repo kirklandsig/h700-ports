@@ -26,8 +26,8 @@ Halo 2 and Rogue Leader both drop below 30 fps. The averages above come from sep
 
 **How close are the experimental builds to a steady 30 fps?**
 
-* [Rogue Leader at Endor](PROGRESS.md#does-changing-the-code-layout-keep-rogue-leader-at-30-fps-in-the-endor-fleet-battle) averaged **25.48 fps in the fleet battle** and **32.64 fps across the flight** with the latest code layout. It missed 365 of 392 fleet deadlines. [Compare the regular memory wait and early handoff](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames).
-* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-close-is-halo-2-to-30-fps-in-the-metropolis-tank-fight) averaged **29.33 and 29.23 fps** while driving the Scorpion at 480 by 360 with reduced detail and effects. The [Cairo Station boarding fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#did-the-combined-changes-help-the-cairo-station-boarding-fight) averaged **30.71 fps** with a **26.48 fps** low over five seconds.
+* [Rogue Leader at Endor](PROGRESS.md#can-an-expanded-compiler-profile-keep-rogue-leader-at-30-fps-in-the-endor-fleet-battle) averaged **26.36 and 24.94 fps in the fleet battle** with an expanded compiler profile. The two flights averaged 32.87 and 33.47 fps overall. [Compare the regular memory wait and early handoff](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames).
+* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-by-doing-more-work-while-the-vertex-thread-is-busy) averaged **28.86 and 28.73 fps** in two new moving Scorpion tests at 480 by 360 with reduced detail and effects. Both dropped below 30 during heavy fire. The [Cairo Station boarding fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#did-the-combined-changes-help-the-cairo-station-boarding-fight) averaged **30.71 fps** with a **26.48 fps** low over five seconds.
 
 The table above gives player build results. We ran the experiments on the same handheld with separate development builds.
 

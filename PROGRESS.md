@@ -6,6 +6,27 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Can an expanded compiler profile keep Rogue Leader at 30 fps in the Endor fleet battle?
+
+**R912 and R914 averaged 26.36 and 24.94 fps in the fleet battle.** Both averaged over 32 fps across the whole flight. All four tests used the same flight controls, audio, graphics settings and 804 preloaded pipelines on one Anbernic RG CubeXX. The player build stays unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R912 Extended compiler profile | 32.87 | 26.36 | 258 of 306 | 54.38 ms | 58.05 ms | 50 | 58 | 0 / 0 |
+| R894 Untouched texture pages | 33.65 | 26.67 | 272 of 310 | 52.66 ms | 63.55 ms | 96 | 60 | 2 / 0 |
+| R914 Extended profile and untouched pages | 33.47 | 24.94 | 591 of 634 | 56.54 ms | 74.44 ms | 163 | 60 | 0 / 0 |
+
+R912 adds profile data to 16 more game modules in R878. The profile came from 112 consecutive fleet intervals. R914 applies the same change to R894, which reuses texture pages that have stayed unchanged. The compiler changed the sizes of 802 of the 1,237 functions checked in each build.
+
+We count fleet frames with at least 8,000 draws before batching. Late frames take longer than 1/30 second. Fleet p99 is the time within which 99% of fleet frames finished. Audio gap and drop counts cover the whole flight.
+
+The first encounter was similar across all four runs. It included 219 to 223 fleet frames per flight, averaging 26.59 fps in R878, 26.94 in R912, 26.74 in R894 and 26.73 in R914. Later encounters varied considerably. R914 recorded 411 fleet frames after that first encounter, compared with 86 in R912. Of those 411 frames, 402 were late.
+
+We compared the first encounter in bands of 25 draws. We weighted each of the 27 shared bands by its smallest sample count across the four flights, for a total weight of 127. The extra profile reduced game thread CPU time from 32.38 to 31.10 ms per frame in the first pair and from 32.25 to 30.91 ms in the second. The time between displayed frames moved from 37.22 to 36.84 ms in the first pair and from 37.64 to 37.76 ms in the second. Neither pair reached the 33.33 ms target.
+
+In R914 the slowest 60 consecutive fleet frames took **2.70 seconds**. The game thread used 2.51 seconds of CPU time during the corresponding work, including 1.61 seconds preparing draws. At 30 fps, 60 frames have a total budget of 2 seconds.
+
 ### Does changing the code layout keep Rogue Leader at 30 fps in the Endor fleet battle?
 
 **R910 averaged 32.64 fps across the flight and 25.48 fps in the fleet battle.** It missed 365 of 392 fleet deadlines, including 63 in a row. We kept the existing player build.
