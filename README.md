@@ -26,10 +26,10 @@ Halo 2 and Rogue Leader both drop below 30 fps. The averages above come from sep
 
 **How close are the experimental builds to a steady 30 fps?**
 
-* [Rogue Leader at Endor](PROGRESS.md#can-the-rg-cubexx-hold-30-fps-in-the-endor-fleet-battle) averaged **31.45 to 32.90 fps during player control** on the RG CubeXX. In the fleet battle, the same three tests averaged **25.30 to 26.56 fps**. The comparison run had the shortest streak of late fleet frames and no recorded audio gaps. Both changes remain experimental.
-* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-run-when-the-scorpion-passes-the-barricade) averaged 26.23 fps on a 110-second drive past the barricade at 480×360 with reduced detail and lighting effects. Preparing 96 materials avoided compilation during the drive. The slowest five seconds averaged 21.38 fps and 2,073 of 2,891 frames missed the deadline.
+* [Rogue Leader at Endor](PROGRESS.md#why-does-the-endor-fleet-battle-still-drop-frames) averaged **23.13 fps in the fleet battle** with the regular memory wait and **26.28 fps** with an experimental early handoff. The latter still missed 225 of 269 deadlines. [Compare other renderer tests](PROGRESS.md#can-the-rg-cubexx-hold-30-fps-in-the-endor-fleet-battle).
+* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-did-four-changes-to-halo-2-drawing-affect-the-metropolis-fight) averaged **26.67 to 29.26 fps** across four moving Scorpion tests at 480 by 360 with reduced detail and effects. Even the fastest missed 59 of 60 deadlines in its slowest stretch of moving fire.
 
-The table above gives the player build figures. These two experiments used separate test builds on the same handheld.
+The table above gives player build results. We ran the experiments on the same handheld with separate development builds.
 
 Testing Halo 2? Record your handheld model, build, mission and what happened. [Read the testing guide](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/TESTING.md) or [send a test report](https://github.com/kirklandsig/halo-2-anbernic-h700/issues/new?template=test-report.yml).
 

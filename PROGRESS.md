@@ -6,6 +6,26 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Why does the Endor fleet battle still drop frames?
+
+**With the regular memory wait, the combined renderer averaged 23.13 fps in the fleet battle. The experimental early handoff averaged 26.28 fps.** We compared the same two changes on both paths. The renderer checks groups of vertices together and rotates through three buffers for shader parameters.
+
+| CubeXX test | Fleet fps | Late fleet frames | Main thread CPU per frame | Graphics queue synchronization | Frames with over 33.33 ms of main thread CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R856 Regular wait | 23.02 | 222 of 224 | 29.44 ms | 10.01 ms | 3 of 224 |
+| R872 Grouped checks | 22.92 | 296 of 298 | 29.68 ms | 10.47 ms | 11 of 298 |
+| R876 Third buffer | 22.94 | 229 of 231 | 29.35 ms | 10.98 ms | 12 of 231 |
+| R886 Both changes | 23.13 | 224 of 225 | 29.42 ms | 9.88 ms | 4 of 225 |
+| R878 Both with early handoff | 26.28 | 225 of 269 | 33.09 ms | 1.74 ms | 109 of 269 |
+
+The regular path waits for the renderer to finish reading game memory. R878 saves the data the renderer needs and lets the game continue sooner. This cut time in the graphics queue synchronization code from 9.88 to 1.74 ms per fleet frame in these runs. Even with that change, the game thread alone used over 1/30 second of CPU time on 109 of 269 fleet frames.
+
+**How much did frame pacing improve?** The longest streak of late frames during the fleet fight fell from 165 to 38. At similar draw counts, the mean frame interval went from 43.18 to 38.06 ms. We grouped frames in steps of 100 draw calls, weighting each of 14 shared groups by the smaller sample for a total weight of 189. Matching draw counts exactly gave 42.30 and 38.58 ms across 46 shared counts with a total weight of 50.
+
+The two timing columns overlap. Synchronization includes the work of saving vertex data and may involve waiting. Main thread CPU measures running time on that thread, including any work done during synchronization. Adding the two would count some time twice.
+
+R886 used the regular wait and averaged 31.82 fps during player control. In each flight's slowest 60 consecutive fleet frames, R886 missed all 60 deadlines and R878 missed 52. Neither R886 nor R878 recorded an audio gap or drop. R856 used an earlier graphics cache. The other four used the same cache, and all five prepared 804 pipelines at startup. Fleet frames had at least 8,000 draws before batching, and encounters differed between runs. The early handoff remains a development test.
+
 ### Can the RG CubeXX hold 30 fps in the Endor fleet battle?
 
 **The Endor flight averaged over 31 fps in all three tests. Inside the fleet battle, it averaged 25.30 to 26.56 fps.** The longest stretch of late fleet frames rose from 38 in the comparison run to 49 with longer polling and 75 with the new triangle check. The regular player build stays unchanged.
