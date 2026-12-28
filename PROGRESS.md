@@ -4,6 +4,31 @@ Dated updates on the work in progress, newest first. Handheld figures are from o
 The CPU targets 1.5 GHz and can slow down under sustained load. We label PC measurements and fixed tests.
 The [games table](README.md#games) lists releases and playable development builds.
 
+## 2026-12-28
+
+### Does another graphics buffer reduce pauses in Rogue Leader?
+
+**Rogue Squadron II on the RG CubeXX had fewer long pauses during the Endor flight.** With the same early handoff and grouped visibility checks, the count of frames over 80 ms fell from 73 to one. The fleet battle still missed 225 of 269 deadlines.
+
+| RG CubeXX test | Flight fps | Lowest 5 s, fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Flight p99 | Flight frames over 80 ms | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R872 Normal wait, grouped checks | 30.29 | 16.76 | 22.92 | 296 of 298 | 45.02 ms | 60 | 90.17 ms | 145 | 1 / 0 |
+| R876 Normal wait, extra buffer | 32.65 | 22.48 | 22.94 | 229 of 231 | 43.82 ms | 59 | 48.08 ms | 0 | 0 / 0 |
+| R866 Early handoff | 32.52 | 24.86 | 26.02 | 283 of 307 | 39.98 ms | 60 | 53.89 ms | 42 | 1 / 0 |
+| R874 Early handoff, grouped checks | 32.34 | 25.27 | 26.67 | 259 of 300 | 38.58 ms | 58 | 84.46 ms | 73 | 0 / 0 |
+| R880 Early handoff, extra buffer | 31.53 | 24.67 | 25.92 | 355 of 403 | 40.78 ms | 60 | 46.63 ms | 2 | 0 / 0 |
+| R878 Early handoff, both changes | 32.72 | 23.65 | 26.28 | 225 of 269 | 39.50 ms | 52 | 46.47 ms | 1 | 0 / 0 |
+
+**What changed?** The extra buffer holds 12 MiB of shader parameters. The renderer now has three sets of parameters to rotate through while keeping the same two geometry buffers. This gives the driver more time to finish reading a set before the next upload.
+
+* With grouped checks, compare R874 and R878. The 99th percentile during player control fell from 84.46 to 46.47 ms. The slowest five seconds went from 25.27 to 23.65 fps. Fewer individual pauses did not make the slowest section faster.
+* Without grouped checks, compare R866 and R880. The 99th percentile went from 53.89 to 46.63 ms, with 2 frames over 80 ms in R880. The fleet averaged 25.92 fps.
+* R872 and R876 keep the normal graphics wait. Each tests a different change. Neither reached 23 fps in the fleet.
+
+**How we measured it.** Flight covers player control. For each flight, 99% of frame intervals were at or below the time in the p99 column. Fleet covers frames with at least 8,000 draws before batching. The slowest 60 are consecutive fleet frames. An interval longer than 1/30 second between display returns counts as late. Each run started with the same 496 cached graphics programs. The action and number of frames varied.
+
+The early handoff lets the game continue while the renderer reads saved vertex data. Grouped checks reuse a visibility result only while the inputs remain within the tested bounds. Every run logged at least 93,175 sampled comparisons with zero mismatches. These checks cover visibility decisions, and we still need to verify the rest of the scene. The regular player build stays unchanged.
+
 ## 2026-12-27
 
 ### Does the Endor fleet battle hold 30 fps after checking saved vertex arrays?
