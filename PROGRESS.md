@@ -6,6 +6,12 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Where do the Halo 2 boarding and landing tests drop below 30 fps?
+
+The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.31 fps** with the corrected controller. Its slowest five seconds averaged **24.29 fps**. All 162 samples with the trigger down had a hostile unit selected. The previous controller followed a friendly team in this checkpoint. The change is confined to the automated test.
+
+[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **29.49 fps** over eight tries with 17 more materials prepared at startup. The worst frame on the climb fell from 431 to 74 ms. The fight still dropped below 30 fps. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. The player builds are unchanged.
+
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
