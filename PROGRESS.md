@@ -6,6 +6,33 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Can a faster vertex scan keep Rogue Leader at 30 fps during the Endor fleet battle?
+
+**Rogue Leader averaged 27.17 fps in fleet combat and 34.21 fps across the Endor flight.** R932 checked eight vertices at once in a common ten-byte format. Of 223 fleet frames, 177 took longer than the 30 fps budget. The flight had no recorded audio gaps or drops.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff reference | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R912 Extended compiler profile | 32.87 | 26.36 | 258 of 306 | 54.38 ms | 58.05 ms | 50 | 58 | 0 / 0 |
+| R922 Grouped word reads with new profile | 32.22 | 26.71 | 187 of 219 | 54.60 ms | 64.79 ms | 47 | 59 | 0 / 0 |
+| R924 Grouped reads and extended profile | 33.50 | 25.68 | 285 of 316 | 57.08 ms | 62.87 ms | 79 | 60 | 0 / 0 |
+| R930 Reuse vertex formats and index order | 32.61 | 26.20 | 236 of 266 | 58.02 ms | 65.98 ms | 41 | 56 | 0 / 0 |
+| R932 Scan eight vertices at once | 34.21 | 27.17 | 177 of 223 | 54.62 ms | 80.79 ms | 48 | 43 | 0 / 0 |
+
+The original RG CubeXX ran the same controls with the same graphics settings and 496 prepared programs. Flight covers player control. Fleet counts frames with at least 8,000 draws before batching. A late frame took more than 1/30 second between display returns. The p99 column shows the time within which 99% of fleet frames finished.
+
+**Did the new scan help with comparable work?** All of R932's fleet frames came from the first engagement. In that encounter R912 averaged 26.95 fps and R930 averaged 26.52 fps. R912 and R930 crossed the fleet threshold again later. To compare the first engagement, we matched 25 groups of similar draw counts across all six runs. Each group spanned 25 draw counts, weighted by the smallest sample in the group, for a total weight of 114. Frame times were 36.787 ms in R912, 36.695 ms in R930 and 36.687 ms in R932. The small differences need another run.
+
+R924 combined grouped memory reads and an extended compiler profile. R930 kept the layout when the vertex format stayed the same. It reused the previous layout on 98.5% of lookups. R932 used R912 as its base and tested the wider scan separately. Its last report covered 2,555,904 eligible draws, with 15,155 checks against the original index calculation. All 99,319 sampled visibility decisions agreed with the reference.
+
+**How steady was R932?** All 163 overlapping sequences of 60 fleet frames took longer than two seconds. None required two full seconds of CPU time on either the game thread or the submission thread alone. The slowest stretch averaged 26.35 fps. The longest frame in the whole flight came outside fleet combat and lasted 161.72 ms. The submission thread used 111.62 ms of CPU time in that frame.
+
+**Where is the game waiting?** In a separate diagnostic flight, R928 measured the graphics worker in all 266 fleet frames. The game thread waited an average of 4.31 ms per frame, including 2.34 ms for draws to finish and 1.97 ms at framebuffer copies. Of 1,258 waits, 439 began with at least 64 KiB in the command queue. These accounted for 76% of the total wait time.
+
+Of 231 late frames in that flight, 159 used less than 33.33 ms of game thread CPU time. The other 72 already exceeded that budget on the game thread alone. We need to address both delays. These measurements include diagnostic overhead and are excluded from the speed comparison.
+
+The CPU cooling state was active at four sampling points in R932. The CPU and GPU clocks read 1,512 MHz and 696 MHz at all 58 checks. The readings cannot rule out changes between samples. The installed player build is unchanged.
+
 ### Do grouped memory reads help Rogue Leader in the Endor fleet battle?
 
 **R922 averaged 26.71 fps in the fleet battle and 32.22 fps during player control.** Every dense frame in this run came from the first engagement. R912 averaged 26.95 fps in that same engagement and encountered another 86 dense frames later. The difference in later combat makes the fleet averages hard to compare.
