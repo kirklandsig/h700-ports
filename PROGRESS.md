@@ -6,6 +6,32 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Why does Rogue Leader slow down later in the Endor fleet battle?
+
+**The opening battle averaged 27.15 fps in R950. Its later fleet encounters averaged 25.29 fps.** The slowest 60 consecutive fleet frames averaged **22.72 fps**. All 60 missed the deadline, with the game thread alone using 41.42 ms per frame. A steady 30 fps allows 33.33 ms.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R932 Eight vertices per scan | 34.21 | 27.17 | 177 of 223 | 54.62 ms | 80.79 ms | 48 | 43 | 0 / 0 |
+| R934 Same R932 build repeated | 33.94 | 27.08 | 179 of 221 | 55.10 ms | 66.83 ms | 77 | 54 | 0 / 0 |
+| R944 Single render target lookup | 34.13 | 26.95 | 202 of 235 | 52.12 ms | 67.01 ms | 87 | 59 | 0 / 0 |
+| R946 Exact texture record directory | 35.42 | 26.68 | 274 of 315 | 53.35 ms | 67.30 ms | 66 | 60 | 1 / 0 |
+| R950 Single instruction for direct 16-bit byte swaps | 33.23 | 25.86 | 627 of 692 | 56.19 ms | 64.87 ms | 150 | 60 | 0 / 0 |
+| R952 R932 with queue timing enabled | 33.55 | 26.94 | 176 of 220 | 56.60 ms | 63.41 ms | 28 | 52 | 0 / 0 |
+| R954 Finish commands when the worker is parked | 33.35 | 26.37 | 298 of 340 | 54.89 ms | 60.65 ms | 58 | 57 | 3 / 0 |
+
+We timed player-controlled flight on the original RG CubeXX with sound enabled. Fleet combat includes frames with at least 8,000 draws. The streak and slowest 60 restart at any break in the fleet sequence. The audio columns count gaps and drops in the game's flight reports. R934 repeated the R932 executable. R944, R946 and R950 each changed one part of R932. R952 added queue timing to R932. Its timings include the cost of recording those measurements.
+
+**Why is the full battle slower?** Neither control run encountered more fleet frames after the opening fight. R950 encountered 469 more. We matched the first and last encounters in R950 using 35 shared bands of 25 draws, weighting each band by its smaller sample for a total weight of 120. At about 8,677 draws per frame, game thread CPU time rose from 30.77 to 38.65 ms. Of that increase, 4.31 ms came in the part of the frame that includes work deferred until after the display copy. The time waiting for graphics commands fell from 3.40 to 1.60 ms. The scenes still differed.
+
+**Did faster lookups help at first contact?** R932, R934, R944, R946 and R950 shared 28 draw count bands in the opening battle, with a total weight of 138. The two control runs took 36.70 and 36.77 ms per frame. The three experiments took 37.15, 36.51 and 36.74 ms. None held 30 fps.
+
+R944 ruled out 1,704,113 render target matches through the last report. R946 found 1,282,833 texture records directly. Its flight log recorded one audio gap. R950 used one ARM instruction for byte reversal after certain 16-bit reads. All 110,583 visibility checks in R950 matched.
+
+**Could the game thread help a sleeping graphics worker?** In R952 we found 13 waits for completion with at least 64 KiB pending, a sleep flag at both observations and no change in the completed position between them. The median wait was 5.82 ms. The flag alone cannot tell us exactly when the worker ran.
+
+R954 let the game thread finish queued work if the graphics worker was parked. It did so in only 9 of 340 fleet frames. In a separate comparison of the opening fight, R932, R934 and R954 shared 32 bands of 25 draws with a total weight of 153. The controls took 36.60 and 36.67 ms per frame. R954 took 36.90 ms. It recorded three audio gaps during flight. Later in the battle **118 of 121 fleet frames** were late. We kept the player build unchanged.
+
 ### Did reusing vertex checks smooth out the Endor fleet battle on the RG CubeXX?
 
 **The two repeat flights each averaged 27.08 fps in fleet combat.** Neither method for reusing vertex checks improved the opening fight. A separate change to frame setup reached **26.99 fps** in the battle, with 182 of 222 frames late. The installed player build stays unchanged.
