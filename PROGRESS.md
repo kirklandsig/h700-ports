@@ -8,13 +8,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ### Where do the Halo 2 boarding and landing tests drop below 30 fps?
 
-The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.31 fps** with the corrected controller. Its slowest five seconds averaged **24.29 fps**. All 162 samples with the trigger down had a hostile unit selected. The previous controller followed a friendly team in this checkpoint. The change is confined to the automated test.
+The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **30.04 fps** with the alliance-aware controller. Its slowest five seconds averaged **25.16 fps**. All 139 firing samples targeted enemies and the game reached two later checkpoints. The large-quad change did not activate during this fight. The controller is confined to the automated test.
 
 [Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **32.00 fps** across nine fights with the new indexed draw. The slowest five seconds averaged **29.25 fps**. That still leaves 917 of 3,333 frames over budget. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. Two runs using a CPU buffer for the same geometry averaged 31.02 and 33.85 fps. Their slowest five seconds averaged 27.58 and 28.52 fps. The player builds are unchanged.
 
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### Does CPU scheduling explain the Endor stalls?
+
+**It contributes, but it cannot explain the whole slowdown.** R966 measured the time the graphics worker spent ready to run while the game waited for it. All 12,431 wait samples across 2,909 qualifying frames had valid readings. The flight averaged 34.08 fps. During fleet combat, 288 of 337 frames missed the 30 fps deadline.
+
+In 85 fleet frames the worker spent over 1 ms off CPU during the waits. All 85 also showed more than 1 ms of scheduling delay. Linux can account for time spent waiting before the probe started. In 21 frames the measured scheduling delay exceeded the worker's off-CPU time by over 1 ms. Treat the overlap as evidence of contention. Subtracting those counters from the display interval would overstate the potential gain.
+
+The first encounter averaged 26.89 fps across 220 fleet frames. The game thread used 31.33 ms of CPU time per frame. In the next encounter, 114 of 117 frames were late at 25.57 fps. Game-thread CPU time climbed to 34.76 ms per frame while waits for graphics fell from 3.37 to 2.92 ms. The later fight needs cheaper game-thread work even if scheduling improves. The test did not change thread placement or any player setting.
 
 #### How much of the Endor graphics wait is CPU work?
 
@@ -75,6 +83,7 @@ Every continuous 60-frame span in this table took more than two seconds to displ
 | R960 R932 with ten more pipelines preloaded | 34.17 | 26.56 | 187 of 220 | 55.50 ms | 63.40 ms | 65 | 59 | 0 / 0 |
 | R962 Decode partial audio blocks in pairs | 32.47 | 25.98 | 289 of 320 | 53.86 ms | 62.27 ms | 70 | 53 | 0 / 0 |
 | R964 Measure worker CPU time during waits | 33.61 | 26.26 | 287 of 319 | 56.05 ms | 70.23 ms | 44 | 55 | 0 / 0 |
+| R966 Measure worker scheduling delays | 34.08 | 26.41 | 288 of 337 | 57.75 ms | 69.92 ms | 65 | 60 | 0 / 0 |
 
 We counted frames under player control with at least 8,000 draw commands. The p99 column gives the time within which 99% of those frames finished. We compared the first and later fights in R956 in 19 shared groups of 25 draws, each weighted by its smaller frame count. The total weight was 51. Both groups averaged about 8,980 draws per frame.
 
