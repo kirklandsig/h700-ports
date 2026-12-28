@@ -6,6 +6,24 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-27
 
+### How much does waiting for graphics cost in the Endor fleet battle?
+
+**Rogue Leader averaged 23.02 fps in the fleet fight with the normal wait for graphics to finish reading game memory.** A test that saved the data still in use and let the game resume earlier reached 27.16 fps. The newer test missed 187 of 224 fleet deadlines. We kept the normal wait for players.
+
+| RG CubeXX test | Flight fps | Lowest 5 s, fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R854 Early handoff | 31.80 | 24.90 | 25.67 | 523 of 554 | 40.80 ms | 59 | 1 / 0 |
+| R856 Normal wait | 29.65 | 22.92 | 23.02 | 222 of 224 | 44.25 ms | 59 | 0 / 0 |
+| R858 Publish commands earlier | 32.54 | 25.27 | 27.38 | 193 of 235 | 37.88 ms | 58 | 2 / 0 |
+| R860 Larger batches, normal wait | 30.88 | 21.45 | 22.61 | 379 of 379 | 46.76 ms | 60 | 0 / 0 |
+| R862 Track bindings across frames | 32.21 | 25.14 | 27.16 | 187 of 224 | 38.76 ms | 60 | 0 / 0 |
+
+R856 and R860 use the normal memory rules with the same scripted flight. Sending up to 32 draws together in R860 helped the flight average in this run, but every fleet frame was late. R854, R858 and R862 use an experimental memory handoff only during the test. R858 lets the graphics thread start processing completed commands before the game copies the remaining data. R862 also tracks the last vertex arrays, textures and palettes bound in earlier frames. All 1,771,279 checked reads in R862 fell within the captured ranges. Other missions and unscripted play could still use different addresses.
+
+Fleet frames had at least 8,000 draws before batching. A frame was late if the interval between display returns exceeded 1/30 second. We matched 11 groups of 100 draws, weighting each group by its smallest frame count across all five runs for a total weight of 156. Under that comparison, the wait for graphics commands averaged 9.95 ms in R856 and 2.10 ms in R862. Mean frame intervals were 43.53 and 36.79 ms respectively. Each row's slowest 60 covers consecutive fleet frames in that run.
+
+The flight columns count only intervals with player control. During a scene transition outside that window, R862 recorded a gap of 1.11 seconds between frames. The graphics log reported 945 ms compiling one program during that gap. All five tests started with the same 495 cached programs.
+
 ### Do smaller game binaries improve the Endor fleet battle?
 
 No. Both compiler changes reduced the size of the game code in the 13 profiled modules, but the main thread took longer in combat. We kept the existing player download.
