@@ -6,6 +6,25 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Does changing memory calls help Rogue Leader in the Endor fleet battle?
+
+**Two RG CubeXX flights averaged 32.67 and 33.21 fps overall. Both fell to about 26 fps against the fleet.** The second build missed fewer frames in a row, but it encountered only 44 dense frames after the first engagement. The first build encountered 173. We kept the installed player build unchanged.
+
+| CubeXX test | Flight fps | Fleet fps | Late fleet frames | Fleet p99 | Longest fleet frame | Longest late streak in fleet | Late in slowest 60 | Flight audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R878 Early handoff | 32.72 | 26.28 | 225 of 269 | 59.43 ms | 82.12 ms | 38 | 52 | 0 / 0 |
+| R912 Extended compiler profile | 32.87 | 26.36 | 258 of 306 | 54.38 ms | 58.05 ms | 50 | 58 | 0 / 0 |
+| R916 Preserve registers for memory calls | 32.67 | 26.01 | 357 of 393 | 60.22 ms | 66.44 ms | 70 | 60 | 0 / 0 |
+| R918 Both changes | 33.21 | 26.00 | 231 of 264 | 58.79 ms | 63.64 ms | 36 | 56 | 0 / 0 |
+
+R916 changed which CPU registers the game saves around uncommon memory accesses. Across 13 modules, machine code shrank by 6.36%. The game still performs the same memory reads and writes. R918 also uses the R912 compiler profile in 16 more modules. All four tests used the same controls, graphics and sound settings and 804 preloaded graphics pipelines.
+
+Fleet frames have at least 8,000 draws before batching. A late frame takes longer than 1/30 second. The p99 column gives the time within which 99% of fleet frames finished. The sound counters cover the entire flight.
+
+**The first engagement was the closest comparison.** It contained 220 fleet frames in each new run. Both missed 188 deadlines. We grouped frames from that encounter into bands of 25 draws, weighting each band by the smallest sample across the four flights. The 29 shared bands had a combined weight of 153. Mean frame times were 37.71 ms for R878, 37.05 ms for R912, 37.57 ms for R916 and 37.87 ms for R918. Neither new build beat R912 here.
+
+The bottleneck changed later in the flight. During the opening encounter in R918, the main thread used more than 33.33 ms of CPU time on 66 of 220 fleet frames. Later, it exceeded that budget on 42 of 44 fleet frames. R916 showed a similar shift from 69 of 220 to 171 of 173. Speeding up the graphics queue alone would still leave most of those later frames over budget.
+
 ### Can an expanded compiler profile keep Rogue Leader at 30 fps in the Endor fleet battle?
 
 **R912 and R914 averaged 26.36 and 24.94 fps in the fleet battle.** Both averaged over 32 fps across the whole flight. All four tests used the same flight controls, audio, graphics settings and 804 preloaded pipelines on one Anbernic RG CubeXX. The player build stays unchanged.
