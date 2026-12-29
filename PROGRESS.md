@@ -66,6 +66,19 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Did moving audio work to another core improve Endor?** R1104 skipped work for unused surround channels. R1106 also prepared voices on a second core, checking the inputs before using each result. On 129 comparable frames from the opening fleet fight, the game thread took 31.04 ms in R992 and 30.00 ms in R1106. Average frame time barely changed, from 37.09 ms to 37.00 ms. R1106 recorded no audio gaps. Only the opening fight qualified for its fleet score.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1104 Skip unused surround work in stereo | 33.90 fps | 26.94 fps | 194 of 228 | 58.97 ms | 64.24 ms | 49 | 3 / 0 |
+| R1106 Prepare stereo voices on a second core | 33.55 fps | 26.68 fps | 185 of 223 | 58.37 ms | 60.13 ms | 51 | 0 / 0 |
+| R1108 Shorten 787 byte swaps | 32.87 fps | 26.03 fps | 323 of 359 | 61.91 ms | 65.80 ms | 118 | 0 / 0 |
+| R1110 Schedule independent work after 3,698 loads | 33.56 fps | 26.71 fps | 217 of 246 | 61.28 ms | 66.18 ms | 49 | 1 / 0 |
+
+R1104 had just nine qualifying frames after the opening fleet fight. An isolated 1.57-second pause occurred elsewhere in that flight during graphics submission. Its cause is still unknown. In R1108 the opening fight averaged 26.83 fps. The later fight averaged 24.81 fps and missed 135 of 136 deadlines. The game thread alone exceeded 33.33 ms on 125 of those frames.
+
+R1110 gave the CPU independent work while waiting for data. R1108 and R1110 both averaged 26.83 fps in the opening fight. Just 25 frames from the later fight qualified in R1110 and all were late. The higher combined fleet average in R1110 therefore gives little evidence of a speedup. Two other frames during the full flight took 220.74 and 157.04 ms.
+
 **Did reusing collision calculations help?** R1100 reused 13,006,234 of 23,527,424 length calculations in the last cumulative report. All 13,213 spot checks matched. R1102 asked the CPU to fetch data earlier as the game followed collision and object links. Both tests averaged just over 26 fps in the fleet battle and each recorded two audio gaps during the flight.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
