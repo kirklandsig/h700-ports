@@ -6,6 +6,12 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### What changed in the Metropolis tank fight on the CubeXX?
+
+[Halo 2 on the bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-refreshing-the-index-buffer-prevent-stalls-in-the-metropolis-tank-fight) averaged **31.92 and 29.75 fps** on two approaches in A1336. The slowest 60 consecutive firing frames averaged **27.44 and 25.66 fps**. The second approach missed 97 deadlines in a row. These were private runs with stereo audio. The downloadable build is unchanged.
+
+Replacing the index buffer periodically eliminated a repeating series of page faults in one instrumented run. The CubeXX reported 84.41 MiB more available memory at 360 seconds in that comparison and 89.70 MiB more in a second comparison without the timing probes. These are whole-system readings. The longest moving frame in A1336 still took 152.07 ms. At matched positions and draw counts, the share of late frames rose from 25.1% to 30.1%.
+
 ### Where do the Halo 2 boarding and landing tests drop below 30 fps?
 
 The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.40 fps** in A1327. The slowest five seconds averaged **20.60 fps** and 114 consecutive frames missed the 30 fps deadline. The controller selected enemies in all 172 firing samples. The game reached two later checkpoints. These measurements use a private test build.
@@ -15,6 +21,10 @@ The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### Why did we exclude Rogue Leader R982 from the Endor results?
+
+R982 was designed to reuse the ranges of vertices needed by each draw. It had to match the original calculation on the first 1,024 hits before it could skip any work. The CubeXX flight ended before it reached that threshold. Every request took the original path, so that run cannot tell us whether reuse would help.
 
 #### Did reducing graphics copies help in the Endor fleet battle?
 
