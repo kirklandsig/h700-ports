@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.54 fps while moving** in the A1422 timing test. Of 3,547 frames, 1,651 ran late. The slowest 60 firing frames averaged **22.87 fps** with captures and **24.00 fps** outside captures. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.37 fps while moving** in A1438. Of 4,468 frames, 2,222 ran late. The slowest 60 consecutive firing frames averaged **25.03 fps** with screenshots included and **25.64 fps** outside captures. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,15 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did reusing collision calculations help?** R1100 reused 13,006,234 of 23,527,424 length calculations in the last cumulative report. All 13,213 spot checks matched. R1102 asked the CPU to fetch data earlier as the game followed collision and object links. Both tests averaged just over 26 fps in the fleet battle and each recorded two audio gaps during the flight.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1100 Reuse identical length calculations | 34.09 fps | 26.31 fps | 349 of 391 | 53.97 ms | 64.22 ms | 74 | 2 / 0 |
+| R1102 Fetch collision and object data earlier | 32.93 fps | 26.32 fps | 325 of 367 | 51.21 ms | 60.26 ms | 43 | 2 / 0 |
+
+The opening fleet battle averaged 27.01 fps in R1100 and 27.18 fps in R1102. Later battles varied in length. In R1102 the game thread alone exceeded 33.33 ms on 123 of 147 later fleet frames. The last two fights contributed only 29 and 17 qualifying frames, respectively. All 46 ran late. Those short stretches would be easy to overlook when checking only consecutive groups of 60.
 
 **Why test later encounters as well as the opening fleet?** In R1094, the game thread needed over 33.33 ms of CPU time in 260 of 412 complete samples from later encounters with at least 6,000 draws. These samples include less crowded frames than the 8,000-draw threshold used in the table. Thirteen incomplete sets of CPU samples were left out of that analysis. All frame times still count. Audio processing and collision checks both took longer in the later fights.
 
