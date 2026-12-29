@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.60 fps while moving** in A1382. The slowest 60 firing frames averaged **23.10 fps**. Even away from screenshot capture, 59 of the slowest 60 firing frames ran late. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.14 fps while moving** in A1384. Of 3,799 frames, 1,644 missed the 33.33 ms budget. The slowest 60 firing frames averaged **25.46 fps**. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -63,6 +63,19 @@ R1026 read groups of three indices together when they referred to one vertex arr
 R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered the opening encounter only. In 176 of 226 fleet frames we saw a slow texture upload during graphics submission. Those calls added up to 800.88 ms, or **3.54 ms per fleet frame**. Other work can overlap these calls, so eliminating them would not necessarily save that much frame time.
 
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
+
+#### How long do Endor frame drops last?
+
+The last fight in R1044 included **57 late frames in a row over 2.44 seconds**. It averaged 23.32 fps. A 60-frame measurement misses a run this short. The figures below count consecutive frames over 33.33 ms and stop at any break in fleet contact.
+
+| RG CubeXX test | Flight fps | Fleet fps | Fleet frames late | 99th percentile | Longest frame | Longest late run | Slowest 30 consecutive fleet frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1044 Load 851 pipelines | 32.82 | 25.75 | 374 of 412 | 55.21 ms | 178.22 ms | 57 in 2.44 s | 22.92 fps |
+| R1046 Group reverb buffer checks | 33.38 | 26.63 | 307 of 351 | 52.14 ms | 55.91 ms | 55 in 2.11 s | 24.74 fps |
+
+R1044 ran the same program as R1038, adding one pipeline and three Dawn records. Frame 6,129 took 178.22 ms, including 122.93 ms of graphics submission CPU time. The log showed no nearby program load. The last encounter also had 97 late frames out of 100, even though its longest frame took only 51.08 ms.
+
+R1046 tested a different idea with the original 804 pipelines. It checked how far six reverb buffers could run before wrapping, while allowing an interrupt after every sample. On the PC and emulated Cortex-A53, each test matched the original across 711,331 samples and 158 interrupt positions. On the handheld, batches of 512 reverb calls ending during fleet contact averaged 25.62 ms of CPU time, versus 23.31 and 22.98 ms in R992 and R996. We kept the previous algorithm. Neither flight reported an audio gap or drop. The player release is unchanged.
 
 #### Can the CubeXX hold 30 fps when Endor fills with ships?
 
