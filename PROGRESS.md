@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.76 fps while moving** in A1396. Of 3,335 frames, 1,539 ran late. The slowest 60 firing frames averaged **24.30 fps**. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.96 fps while moving** in the A1406 timing test. Of 3,835 frames, 1,707 ran late. The slowest 60 firing frames averaged **23.62 fps**. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did fetching game data earlier help?** R1068 lost compiler training for the 84 changed functions, so it could not isolate the effect of the memory hints. R1070 kept the training for all 29 modules. Its opening encounter ran at 26.93 fps, then all 81 frames in the next encounter missed the deadline. That second encounter averaged 25.28 fps. Neither build passed the audio check.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1068 Memory hints, training changed | 33.85 fps | 26.20 fps | 301 of 338 | 56.21 ms | 59.37 ms | 63 | 2 / 0 |
+| R1070 Memory hints, training retained | 32.80 fps | 26.51 fps | 297 of 336 | 56.41 ms | 63.97 ms | 75 | 1 / 0 |
+| R1072 Skip unchanged texture rows | 34.40 fps | 26.96 fps | 205 of 249 | 62.17 ms | 63.84 ms | 35 | 0 / 0 |
+
+**Can Rogue Leader send less geometry data to the GPU?** R1072 compared every byte before leaving an unchanged run of rows in place. It split 2,040 of the first 18,176 upload requests into two smaller writes, saving 78,902 rows (308 MiB). That includes menus and quieter scenes. The opening fleet encounter ran at 27.03 fps and the second at 26.42 fps. The slowest 60 consecutive fleet frames averaged 26.22 fps, with 50 over budget. This flight had only 29 frames of later fleet combat, so the small improvement in the overall average is inconclusive. The player download is unchanged.
+
+#### Earlier Endor measurements
 
 The opening fleet fight stayed near 27 fps in both tests. In R1066 the next two encounters averaged **25.64 and 25.75 fps**. Of the 65 frames across those encounters, 59 exceeded the 33.33 ms budget on game CPU time alone. The opening fight had 37 such frames out of 222.
 
