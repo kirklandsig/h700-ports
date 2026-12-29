@@ -8,9 +8,9 @@ The [games table](README.md#games) lists releases and playable development build
 
 ### How does Halo 2 run after the Delta Halo hairpin?
 
-[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.67 fps facing the ruins entrance** in A1347. Across nine fights, 423 of 2,018 frames in that view ran late. At 160 or more draws, 170 of 423 frames ran late. On the first climb alone, the game averaged 44.70 fps. Taking the sharp left and walking straight puts the ruins, balcony and incoming fire in view.
+[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-A separate [Metropolis test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#what-changed-the-first-draw-time-in-the-metropolis-tank-fight) loaded the combat blend mode during startup. The slowest 60 firing frames still averaged 26.21 fps. These are private trials. The downloads are unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.08 fps while moving** in A1350. The slowest 60 consecutive firing frames averaged **24.17 fps**, and all 60 missed the 30 fps deadline. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -33,6 +33,21 @@ The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### Can sharing draw data or combining collision math speed up Endor?
+
+R1002 let the graphics thread use an existing copy of a draw when the data could no longer change. Its last report counted 655,360 references with 2,304 completed checks, all matching. R1004 tested a separate change. It combined the distance and intersection calculations during collision checks while preserving the order of hits and interrupts. All four runs used the same flight detector and replay.
+
+| Original RG CubeXX | Opening fleet | Late in opening | All fleet | Late in fleet | Slowest 60 fleet frames | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R992 | 27.02 fps | 177 of 220 | 27.02 fps | 177 of 220 | 25.77 fps | 0 / 0 |
+| R996 Same program | 27.24 fps | 175 of 221 | 27.15 fps | 185 of 231 | 26.35 fps | 0 / 0 |
+| R1002 Shared draws | 26.82 fps | 191 of 220 | 26.87 fps | 199 of 230 | 25.99 fps | 0 / 0 |
+| R1004 Combined collision math | 26.89 fps | 179 of 223 | 26.85 fps | 187 of 233 | 25.46 fps | 0 / 0 |
+
+Both experiments stayed close to the two earlier runs. R1002 spent 3.82 ms per frame waiting on the graphics command queue in the opening fight, up from 2.34 and 2.57 ms. R1004 used the combined code for 13.49 million of 14.56 million checks by its last report. Its main thread used 30.82 ms per opening frame, within the 30.72 to 31.09 ms range of the earlier runs.
+
+We also compared the opening by draw count. Across 34 shared groups of ten draws, weighted by the smallest count in each group (91 frames), the four frame times averaged 36.67, 37.12, 36.91 and 37.26 ms in table order. The 30 fps budget is 33.33 ms. We kept both experiments out of the player download.
 
 #### How consistent is the opening Endor fleet fight?
 
