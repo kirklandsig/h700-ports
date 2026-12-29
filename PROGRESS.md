@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.08 fps while moving** in A1350. The slowest 60 consecutive firing frames averaged **24.17 fps**, and all 60 missed the 30 fps deadline. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.33 fps while moving** in A1356. The slowest 60 consecutive firing frames averaged **25.00 fps** with 46 late. Outside screenshot windows the slowest 60 still averaged **26.36 fps**. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -26,7 +26,7 @@ Replacing the index buffer periodically eliminated a repeating series of page fa
 
 ### Where do the Halo 2 boarding and landing tests drop below 30 fps?
 
-The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.40 fps** in A1327. The slowest five seconds averaged **20.60 fps** and 114 consecutive frames missed the 30 fps deadline. The controller selected enemies in all 172 firing samples. The game reached two later checkpoints. These measurements use a private test build.
+The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.75 fps** in A1351. The slowest five seconds averaged **23.95 fps** and 95 consecutive frames missed the 30 fps deadline. The controller aimed at enemies in all 232 firing samples. These measurements use a private test build.
 
 [Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **35.83 fps** across four fights in A1329. With the camera facing the ruins entrance, the game averaged **34.30 fps** with 97 of 441 frames over 33.33 ms. The route climbs from the landing, turns sharply left and continues straight into the courtyard. The 56 frames with at least 160 draw calls in that view averaged 28.40 fps. The public downloads are unchanged.
 
@@ -48,6 +48,17 @@ R1002 let the graphics thread use an existing copy of a draw when the data could
 Both experiments stayed close to the two earlier runs. R1002 spent 3.82 ms per frame waiting on the graphics command queue in the opening fight, up from 2.34 and 2.57 ms. R1004 used the combined code for 13.49 million of 14.56 million checks by its last report. Its main thread used 30.82 ms per opening frame, within the 30.72 to 31.09 ms range of the earlier runs.
 
 We also compared the opening by draw count. Across 34 shared groups of ten draws, weighted by the smallest count in each group (91 frames), the four frame times averaged 36.67, 37.12, 36.91 and 37.26 ms in table order. The 30 fps budget is 33.33 ms. We kept both experiments out of the player download.
+
+#### Does caching vertex array limits speed up Endor?
+
+**R1010 still missed the 30 fps deadline on 289 of 348 fleet frames.** The original RG CubeXX averaged 33.54 fps over 6,877 controlled flight frames and 26.75 fps in the fleet fight. The slowest 60 consecutive fleet frames averaged 25.18 fps, with 59 late. The longest streak was 46 late frames. The 99th percentile was 56.32 ms and the longest frame took 63.53 ms. Audio had no gaps or dropped blocks.
+
+| R1010 fleet segment | Frames | Average fps | Late frames |
+| --- | ---: | ---: | ---: |
+| Opening | 221 | 26.98 | 176 |
+| Later in the flight | 127 | 26.36 | 113 |
+
+The renderer reused the array bounds for immutable draw commands when the vertex layout matched. The last report counted 15,352,340 hits in 19,267,584 lookups. All 121,972 sampled checks agreed. The opening still took 37.07 ms per frame, compared with 37.02 and 36.71 ms for R992 and R996. Those runs reached only zero and ten later fleet frames, respectively, so the opening gives the closest comparison. We saw no speedup and left the player download unchanged.
 
 #### How consistent is the opening Endor fleet fight?
 
