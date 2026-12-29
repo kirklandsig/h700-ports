@@ -8,7 +8,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 ### How does Halo 2 run after the Delta Halo hairpin?
 
-[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
+[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
 [The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.54 fps while moving** in the A1422 timing test. Of 3,547 frames, 1,651 ran late. The slowest 60 firing frames averaged **22.87 fps** with captures and **24.00 fps** outside captures. These private trials leave the player downloads unchanged.
 
