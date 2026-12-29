@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **32.25 fps while moving** in A1378. The slowest 60 consecutive firing frames averaged **26.16 fps**, with 47 late. Away from screenshot capture, the slowest 60 still averaged only **27.60 fps**. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.60 fps while moving** in A1382. The slowest 60 firing frames averaged **23.10 fps**. Even away from screenshot capture, 59 of the slowest 60 firing frames ran late. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -63,6 +63,21 @@ R1026 read groups of three indices together when they referred to one vertex arr
 R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered the opening encounter only. In 176 of 226 fleet frames we saw a slow texture upload during graphics submission. Those calls added up to 800.88 ms, or **3.54 ms per fleet frame**. Other work can overlap these calls, so eliminating them would not necessarily save that much frame time.
 
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
+
+#### Can the CubeXX hold 30 fps when Endor fills with ships?
+
+**The fleet fight still falls below 30 fps.** R1038 averaged 34.25 fps across the flight and 26.97 fps in fleet combat. It loaded 850 graphics pipelines before flight. The opening fight took 37.01 ms per frame, compared with 37.02 and 36.71 ms on two runs of the same program with 804 pipelines.
+
+| RG CubeXX test | Flight fps | Fleet fps | Fleet frames late | Fleet 99th percentile | Longest fleet frame | Most late in a row | Slowest 60 fleet frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1036 Process four audio filter outputs together | 34.25 | 26.60 | 261 of 313 | 55.53 ms | 70.00 ms | 45 | 24.80 fps |
+| R1038 Expand the graphics cache | 34.25 | 26.97 | 209 of 253 | 52.56 ms | 59.57 ms | 25 | 25.96 fps |
+| R1040 Record game thread calls | 33.20 | 26.47 | 213 of 238 | 55.98 ms | 67.84 ms | 52 | 25.78 fps |
+| R1042 Reuse unchanged collision directions | 33.83 | 26.17 | 403 of 446 | 56.06 ms | 63.01 ms | 57 | 25.45 fps |
+
+R1040 was a diagnostic run. Six of 952 sampling windows were incomplete. We kept all 238 timed fleet frames and excluded the six affected frames from the breakdown of CPU work. After accounting for interrupts separately, traversal of the collision tree and the calls it made took an estimated 2.88 ms per frame in the opening fight and 5.85 ms later. The later sample had only 16 complete frames, compared with 216 in the opening.
+
+R1042 reused the length and direction of a segment when the inputs matched within a single group of collision tests. It reused 5,495,025 results through the last count, and all 5,494 spot checks agreed. In its last heavy fight, the game thread alone took over 33.33 ms on 114 of 129 frames. The full flight logged one audio gap and no dropped audio. The other three logged neither. Combat length varies, so the fleet averages alone cannot establish a speedup. These are development results. The download is unchanged.
 
 #### Does preparing 848 graphics pipelines keep Endor at 30 fps?
 
