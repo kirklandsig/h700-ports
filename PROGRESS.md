@@ -6,6 +6,12 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### How does Halo 2 run after the Delta Halo hairpin?
+
+[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.67 fps facing the ruins entrance** in A1347. Across nine fights, 423 of 2,018 frames in that view ran late. At 160 or more draws, 170 of 423 frames ran late. On the first climb alone, the game averaged 44.70 fps. Taking the sharp left and walking straight puts the ruins, balcony and incoming fire in view.
+
+A separate [Metropolis test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#what-changed-the-first-draw-time-in-the-metropolis-tank-fight) loaded the combat blend mode during startup. The slowest 60 firing frames still averaged 26.21 fps. These are private trials. The downloads are unchanged.
+
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
 [Halo 2 in the tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-reusing-more-materials-keep-halo-2-at-30-fps-in-metropolis) averaged **30.39 fps** in A1342. The slowest 60 consecutive firing frames averaged **24.32 fps**, with 58 of those frames over 33.33 ms. These private tests used the original CubeXX with stereo audio. The downloads are unchanged.
@@ -27,6 +33,17 @@ The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### How consistent is the opening Endor fleet fight?
+
+**The original RG CubeXX averaged about 27 fps both times.** We ran the same Rogue Leader program and replay twice with stereo sound. The full flight includes calmer sections. We count fleet frames from controlled flight with at least 8,000 draws.
+
+| Run | Full flight | Opening fleet | Late in opening | All fleet frames | Late in fleet | Slowest 60 fleet frames | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R992 | 34.65 fps | 27.02 fps | 177 of 220 | 27.02 fps | 177 of 220 | 25.77 fps | 0 / 0 |
+| R996 repeat | 35.04 fps | 27.24 fps | 175 of 221 | 27.15 fps | 185 of 231 | 26.35 fps | 0 / 0 |
+
+R996 included ten more qualifying frames in a later engagement. All ten ran late. The longest streaks over the deadline were 32 frames in R992 and 62 in R996. During the first 160 fleet frames, texture copies averaged 350 KiB and 0.951 ms per frame in R992 and 346 KiB and 0.956 ms in R996. The repeated flight confirms similar copy costs. The 30 fps target remains open in both runs.
 
 #### Why does Rogue Leader sometimes copy three times as much texture data?
 
