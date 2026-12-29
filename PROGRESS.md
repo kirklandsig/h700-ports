@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.08 fps while moving** in A1468. The slowest 60 consecutive firing frames averaged **23.29 fps**. All 60 missed the deadline and none overlapped a screen capture. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.40 fps while moving** in A1472. The slowest 60 firing frames away from screen captures averaged **25.62 fps**. Of those 60 frames, 58 missed the deadline. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does reusing vertex settings keep the Endor fleet battle at 30 fps?** No. R1138 skipped 776,004 repeated writes to vertex formats and array strides during 320 fleet frames. R1140 tried a different change. It kept the offsets of vertex attributes until a register or buffer change made them invalid. Through its last complete report it reused 30,109,316 of 31,719,424 layouts across the run. All 118,634 spot checks matched the original calculation.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1138 Skip repeated vertex settings | 34.70 fps | 26.87 fps | 272 of 320 | 56.02 ms | 61.54 ms | 55 | 0 / 0 |
+| R1140 Reuse vertex attribute offsets | 34.25 fps | 26.73 fps | 218 of 253 | 56.42 ms | 64.70 ms | 38 | 0 / 0 |
+
+We matched 134 opening combat frames per run in groups of 25 draws. The two runs of the reference program took 37.18 and 36.15 ms per frame. R1138 took 36.30 ms and R1140 took 36.53 ms, both within that spread. The later encounter contributed 99 frames in R1138 and only 33 in R1140. All 33 in R1140 were late.
+
+Outside the fleet sample, one frame in R1138 took 178.53 ms and one in R1140 took 202.30 ms. Graphics submission used 135.09 and 142.66 ms of CPU time on those frames. The second coincided with a graphics program report that recorded zero compilations. We have yet to isolate the cause. Neither test changes the player download.
 
 **Can two audio stages run at the same time in the Endor battle?** We measured how much time that could save on the game thread. In the later fight in R1134, mixing used 3.31 ms per frame and the next stage used 1.32 ms. Even if the two stages could overlap perfectly with zero overhead, the game thread alone would still exceed 33.33 ms on 81 of 89 frames. It exceeded that budget on 88 of those frames with the existing code.
 
