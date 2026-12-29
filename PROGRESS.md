@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.28 fps while moving** in A1448. The slowest 60 consecutive firing frames outside screen captures averaged **23.68 fps**. In a separate profiling run, the game thread alone took 38.53 ms per frame in the hardest firing stretch. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.63 fps while moving** in A1452. In the slowest 60 consecutive firing frames outside screen captures, the game ran at **24.37 fps**. The game thread alone used 39.00 ms per frame. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,19 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does a faster search for the largest vertex index help the fleet fight?** R1118 scanned packed groups of vertex indices. The last report covered 571.6 million of 805.9 million indices with the new code. All 15,090 spot checks agreed. Matching opening frames by draw count gave 146 frames per run. R1118 took 37.17 ms per frame, compared with 37.07 and 36.38 ms for the controls.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1118 Scan packed vertex indices | 32.78 fps | 26.26 fps | 293 of 333 | 54.72 ms | 66.63 ms | 48 | 0 / 0 |
+| R1120 Preload eight more graphics programs | 33.96 fps | 26.92 fps | 191 of 227 | 56.22 ms | 64.42 ms | 71 | 0 / 0 |
+
+R1118 averaged 25.96 fps in its slowest 60 consecutive fleet frames. In the last encounter, all 43 fleet frames were late. The game thread alone exceeded the 33.33 ms budget on 28 of them.
+
+**Did the larger graphics cache prevent a hitch?** A 208.97 ms frame outside the fleet sample in R1118 coincided with a report of one graphics program compilation. R1120 kept the R992 executable and preloaded eight more programs found in previous flights. The last report showed 605 loaded, none compiled and no draws omitted. The longest frame in the flight took 65.22 ms. One flight cannot establish whether the cache prevented the earlier hitch.
+
+The opening fight in R1120 averaged 26.99 fps. Matching 147 frames per run by draw count gave 36.64 ms per frame against 37.17 and 36.49 ms for the controls. Only five frames qualified in the next fight, so the two overall fleet averages cover different amounts of combat.
 
 **Does reusing vector calculations help on Endor?** R1114 reused about 12.8 million lengths and 11.8 million scale factors through the last report. All 25,012 spot checks passed. On 139 opening frames per run matched by draw count, R1114 took 37.34 ms per frame. R1112 took 36.84 ms and the two controls took 37.23 and 36.41 ms. The new calculation did not improve pacing.
 
