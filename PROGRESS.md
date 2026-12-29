@@ -66,6 +66,18 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Why test later encounters as well as the opening fleet?** In R1094, the game thread needed over 33.33 ms of CPU time in 260 of 412 complete samples from later encounters with at least 6,000 draws. These samples include less crowded frames than the 8,000-draw threshold used in the table. Thirteen incomplete sets of CPU samples were left out of that analysis. All frame times still count. Audio processing and collision checks both took longer in the later fights.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1094 Sample CPU use through the later fights | 32.60 fps | 26.34 fps | 208 of 244 | 57.93 ms | 64.98 ms | 38 | 0 / 0 |
+| R1096 Reorder audio prediction arithmetic | 34.36 fps | 26.70 fps | 310 of 360 | 56.49 ms | 66.62 ms | 53 | 0 / 0 |
+| R1098 Share memory checks across fields in each sound | 34.69 fps | 26.69 fps | 201 of 241 | 61.19 ms | 67.14 ms | 51 | 0 / 0 |
+
+R1096 changed the order of the arithmetic used to predict audio samples. All 3,263 spot checks agreed with the original decoder. In the opening battle, the game thread alone exceeded the frame budget on 20 of 221 fleet frames. In the next two battles, it exceeded the budget on 85 of 123 and 14 of 16. The longest run of late frames lasted 2.03 seconds.
+
+**Did sharing address checks make Endor faster?** R1098 averaged 26.74 fps in the opening battle and 26.18 fps over just 19 qualifying frames later on. The opening battle in R1096 averaged 27.01 fps. Both flights had clean audio logs, but neither change produced a clear improvement in fleet frame times.
+
 **Which part of the Endor fight costs the most?** R1090 used a recording of 97 consecutive fleet frames from R1088 to guide the compiler's choices in the graphics code. The opening fight averaged 27.20 fps across 220 frames. The next 45 qualifying frames averaged 26.02 fps. In the third encounter, 179 of 184 frames were late and the average fell to 24.91 fps. The game thread alone needed more than 33.33 ms on 183 of those 184 frames. The slowest continuous 60 took 2.54 seconds, or 23.64 fps.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
