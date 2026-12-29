@@ -66,6 +66,19 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+The opening fleet fight stayed near 27 fps in both tests. In R1066 the next two encounters averaged **25.64 and 25.75 fps**. Of the 65 frames across those encounters, 59 exceeded the 33.33 ms budget on game CPU time alone. The opening fight had 37 such frames out of 222.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1062 Change CPU instruction scheduling | 33.85 fps | 26.93 fps | 185 of 233 | 57.15 ms | 60.62 ms | 38 | 0 / 0 |
+| R1066 Move four guest registers together | 34.16 fps | 26.75 fps | 245 of 287 | 59.55 ms | 64.07 ms | 32 | 0 / 0 |
+
+R1062 used a different compiler schedule in 29 modules while retaining the Cortex-A53 instruction set. R1066 grouped consecutive stack transfers, keeping one module unchanged when its training profile no longer matched. Each of the four host and emulated ARM test configurations passed 118,784 transfer cases. Neither change sustained 30 fps. The recordings contain different amounts of later combat, so a small difference in the overall fleet average is inconclusive.
+
+In a separate timing run, R1060, the game thread exceeded 33.33 ms of CPU time in 542 of 580 later fleet frames. During drawing, its average wait for a CPU core was just 0.37 ms per frame. The device kept its usual CPU settings.
+
+#### How did changes to audio processing affect Endor?
+
 **The bottleneck changes during the fight.** In R1058, the first 221 fleet frames averaged 26.97 fps. Of those, 189 missed 33.33 ms, and 29 exceeded that budget on the game thread’s CPU time alone. In the next fleet encounter, 90 of 97 frames were late and 79 exceeded the budget on game CPU alone.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
