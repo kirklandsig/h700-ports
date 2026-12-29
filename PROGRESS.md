@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.14 fps while moving** in A1384. Of 3,799 frames, 1,644 missed the 33.33 ms budget. The slowest 60 firing frames averaged **25.46 fps**. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.76 fps while moving** in A1396. Of 3,335 frames, 1,539 ran late. The slowest 60 firing frames averaged **24.30 fps**. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -63,6 +63,24 @@ R1026 read groups of three indices together when they referred to one vertex arr
 R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered the opening encounter only. In 176 of 226 fleet frames we saw a slow texture upload during graphics submission. Those calls added up to 800.88 ms, or **3.54 ms per fleet frame**. Other work can overlap these calls, so eliminating them would not necessarily save that much frame time.
 
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
+
+#### How much of the Endor frame does audio use?
+
+On the RG CubeXX, the main sound callback used **5.68 ms of game-thread CPU time per frame** in the opening fleet fight. This includes the mix, reverb and other work inside the callback. The game still ran every callback in sequence.
+
+| Test | Flight fps | Fleet fps | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1048 Higher compiler optimization on 15 modules | 33.51 | 26.72 | 231 of 277 | 55.32 ms | 60.91 ms | 51 | 0 / 0 |
+| R1050 Time the callback and the gap after it | 32.54 | 26.25 | 265 of 299 | 61.54 ms | 64.79 ms | 65 | 1 / 0 |
+| R1052 Trace later function calls | 33.05 | 26.73 | 194 of 230 | 55.77 ms | 63.32 ms | 24 | 3 / 0 |
+
+R1048 used the higher compiler setting only on modules that still matched the recorded profile. The later encounter averaged 24.98 fps. The game thread alone took longer than 33.33 ms on 55 of 56 frames.
+
+R1050 recorded 65,344 complete callbacks across the flight. The first 221 fleet frames contained 1,642 calls. We compared each call's CPU time with the game work that followed it, stopping at the next callback or the end of the frame. The smaller of the two durations added up to **at most 5.32 ms per frame** that could run in parallel, assuming zero overhead and independent data.
+
+R1052 traced 64,480 callbacks. Waiting at the first interrupt mask outside the sound handler would leave only 0.035 ms per opening fleet frame because that mask occurs while returning from the interrupt. Using the next call in the monitored code as a stopping point gave 3.87 ms. Some calls in the range copy or transform matrices. We still have to check where the two paths actually touch the same memory. These estimates describe opportunities for parallel execution. We have yet to demonstrate a frame-time saving.
+
+The two timing builds add overhead, and eight functions in R1052 lost their compiler profiles after instrumentation. Fleet encounters varied in length. The public download is unchanged.
 
 #### How long do Endor frame drops last?
 
