@@ -64,6 +64,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
+#### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**The bottleneck changes during the fight.** In R1058, the first 221 fleet frames averaged 26.97 fps. Of those, 189 missed 33.33 ms, and 29 exceeded that budget on the game thread’s CPU time alone. In the next fleet encounter, 90 of 97 frames were late and 79 exceeded the budget on game CPU alone.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1056 Convert audio buffer byte order with NEON | 34.81 fps | 26.73 fps | 277 of 325 | 54.42 ms | 63.25 ms | 59 | 2 / 0 |
+| R1058 Inline selected calls in the audio handler | 34.27 fps | 26.65 fps | 279 of 318 | 58.93 ms | 67.37 ms | 56 | 0 / 0 |
+
+The R1056 implementation matched the original on 8,000 reads and 8,000 writes under ARM emulation. R1058 kept interrupt handling synchronous. The compiler discarded some profile counts after the code changed. Neither trial sustained 30 fps in the fleet battle. Both used the usual controls and audio settings. The player download is unchanged.
+
 #### How much of the Endor frame does audio use?
 
 On the RG CubeXX, the main sound callback used **5.68 ms of game-thread CPU time per frame** in the opening fleet fight. This includes the mix, reverb and other work inside the callback. The game still ran every callback in sequence.
@@ -78,7 +89,7 @@ R1048 used the higher compiler setting only on modules that still matched the re
 
 R1050 recorded 65,344 complete callbacks across the flight. The first 221 fleet frames contained 1,642 calls. We compared each call's CPU time with the game work that followed it, stopping at the next callback or the end of the frame. The smaller of the two durations added up to **at most 5.32 ms per frame** that could run in parallel, assuming zero overhead and independent data.
 
-R1052 traced 64,480 callbacks. Waiting at the first interrupt mask outside the sound handler would leave only 0.035 ms per opening fleet frame because that mask occurs while returning from the interrupt. Using the next call in the monitored code as a stopping point gave 3.87 ms. Some calls in the range copy or transform matrices. We still have to check where the two paths actually touch the same memory. These estimates describe opportunities for parallel execution. We have yet to demonstrate a frame-time saving.
+R1052 traced 64,480 callbacks. Waiting at the first interrupt mask outside the sound handler would leave only 0.035 ms per opening fleet frame because that mask occurs while returning from the interrupt. Using the next call in the monitored code as a stopping point gave 3.87 ms. Some calls in the range copy or transform matrices. The next trace, R1054, found a shared read and a conflicting write in all 4,192 samples, including the 165 samples bracketed by fleet frames. The scheduler read the same location a median of 11 recorded memory operations after the callback returned. The median for a separate write conflict was three operations. Running the whole handler asynchronously would require protecting this shared state. These estimates describe opportunities for parallel execution. We have yet to demonstrate a frame-time saving.
 
 The two timing builds add overhead, and eight functions in R1052 lost their compiler profiles after instrumentation. Fleet encounters varied in length. The public download is unchanged.
 
