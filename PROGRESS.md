@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **33.09 fps facing the ruins entrance** in A1349. Of 634 frames in that view, 160 ran late. With 160 or more draws, the average fell to **29.39 fps**. Take the sharp left at the top of the climb and walk straight until the entrance and balcony come into view. The climb alone averaged 45.29 fps.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.48 fps while moving** on the first A1364 drive. The second drive went farther and averaged **29.89 fps**. Its slowest 60 firing frames averaged **25.97 fps** with 55 late. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.94 fps while moving** in A1368. The slowest 60 firing frames averaged **27.71 fps**, and 43 ran late. The tank faced a lighter workload than in the comparison run. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -48,6 +48,21 @@ R1002 let the graphics thread use an existing copy of a draw when the data could
 Both experiments stayed close to the two earlier runs. R1002 spent 3.82 ms per frame waiting on the graphics command queue in the opening fight, up from 2.34 and 2.57 ms. R1004 used the combined code for 13.49 million of 14.56 million checks by its last report. Its main thread used 30.82 ms per opening frame, within the 30.72 to 31.09 ms range of the earlier runs.
 
 We also compared the opening by draw count. Across 34 shared groups of ten draws, weighted by the smallest count in each group (91 frames), the four frame times averaged 36.67, 37.12, 36.91 and 37.26 ms in table order. The 30 fps budget is 33.33 ms. We kept both experiments out of the player download.
+
+#### How fast is the Endor fleet battle on RG CubeXX?
+
+**R1026 averaged 27.02 fps across two stretches of fleet combat.** The full flight averaged 35.13 fps, with no audio gaps or dropped blocks reported. During fleet combat the longest run of frames meeting the 30 fps deadline was just three. These are private test results. The player download is unchanged.
+
+| RG CubeXX test | Flight fps | Fleet fps | Fleet frames late | Fleet 99th percentile | Longest fleet frame | Most late in a row | Slowest 60 fleet frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1024 Graphics timing enabled | 33.62 | 26.95 | 188 of 226 | 55.00 ms | 66.34 ms | 92 | 26.08 fps |
+| R1026 Grouped vertex indices | 35.13 | 27.02 | 267 of 320 | 60.53 ms | 70.03 ms | 37 | 26.22 fps |
+
+R1026 read groups of three indices together when they referred to one vertex array. All 10,367 sampled results matched the original calculation. The opening fleet encounter took 37.11 ms per frame. Two runs of the earlier code took 37.02 and 36.71 ms per frame. Different amounts of later combat make the full flight averages harder to compare.
+
+R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered the opening encounter only. In 176 of 226 fleet frames we saw a slow texture upload during graphics submission. Those calls added up to 800.88 ms, or **3.54 ms per fleet frame**. Other work can overlap these calls, so eliminating them would not necessarily save that much frame time.
+
+The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Do more cached pipelines prevent pauses at Endor?
 
