@@ -16,6 +16,16 @@ The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
 
+#### Did moving the Endor graphics worker to another core help?
+
+**The opening fight still averaged about 26.5 fps.** R970 swapped the graphics worker and the command queue worker within the game. The main and rendering threads stayed in place. The 224 fleet frames in the opening encounter averaged 26.51 fps, with 198 late. R966 averaged 26.89 fps over 220 such frames. Only ten frames met the fleet threshold in the later encounter on R970, so that encounter is too short for a comparison.
+
+The opening fight spent 3.63 ms per frame waiting for the graphics worker, up from 3.37 ms in R966. In the slowest 60 consecutive frames, R970 averaged 25.60 fps. The game thread used 31.30 ms of CPU time and waited 4.75 ms for the graphics worker per frame. We checked all 12,711 worker timing records. The experiment leaves system settings alone.
+
+R968 changed how the mixer applies volume to each audio channel. The ARM checks matched the earlier mixer for all 65,536 gain settings at 16 sample values, 3.2 million changing samples and 2,048 complete lists of sound commands. The first fight averaged 27.04 fps and the next averaged 25.79. In the slowest 60 frames the game thread used 29.98 ms of CPU time per frame and waited 5.93 ms for the graphics worker. Of those 60 frames, 45 missed the deadline.
+
+Neither change is in the player download.
+
 #### Does CPU scheduling explain the Endor stalls?
 
 **It contributes, but it cannot explain the whole slowdown.** R966 measured the time the graphics worker spent ready to run while the game waited for it. All 12,431 wait samples across 2,909 qualifying frames had valid readings. The flight averaged 34.08 fps. During fleet combat, 288 of 337 frames missed the 30 fps deadline.
@@ -84,6 +94,8 @@ Every continuous 60-frame span in this table took more than two seconds to displ
 | R962 Decode partial audio blocks in pairs | 32.47 | 25.98 | 289 of 320 | 53.86 ms | 62.27 ms | 70 | 53 | 0 / 0 |
 | R964 Measure worker CPU time during waits | 33.61 | 26.26 | 287 of 319 | 56.05 ms | 70.23 ms | 44 | 55 | 0 / 0 |
 | R966 Measure worker scheduling delays | 34.08 | 26.41 | 288 of 337 | 57.75 ms | 69.92 ms | 65 | 60 | 0 / 0 |
+| R968 Second audio gain ramp | 32.87 | 26.57 | 304 of 349 | 53.93 ms | 63.26 ms | 51 | 45 | 0 / 0 |
+| R970 Swap the graphics and FIFO worker cores | 32.75 | 26.48 | 208 of 234 | 58.31 ms | 72.47 ms | 71 | 51 | 0 / 0 |
 
 We counted frames under player control with at least 8,000 draw commands. The p99 column gives the time within which 99% of those frames finished. We compared the first and later fights in R956 in 19 shared groups of 25 draws, each weighted by its smaller frame count. The total weight was 51. Both groups averaged about 8,980 draws per frame.
 
