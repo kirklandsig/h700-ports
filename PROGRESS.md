@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.28 fps while moving** in A1448. Of 3,090 frames, 1,222 ran late. The slowest 60 consecutive firing frames averaged **22.75 fps** with screenshots included and **23.68 fps** outside captures. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.28 fps while moving** in A1448. The slowest 60 consecutive firing frames outside screen captures averaged **23.68 fps**. In a separate profiling run, the game thread alone took 38.53 ms per frame in the hardest firing stretch. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does reusing vector calculations help on Endor?** R1114 reused about 12.8 million lengths and 11.8 million scale factors through the last report. All 25,012 spot checks passed. On 139 opening frames per run matched by draw count, R1114 took 37.34 ms per frame. R1112 took 36.84 ms and the two controls took 37.23 and 36.41 ms. The new calculation did not improve pacing.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1114 Reuse vector lengths and scale factors | 33.71 fps | 25.86 fps | 306 of 342 | 52.98 ms | 64.11 ms | 89 | 0 / 0 |
+
+The opening fleet fight averaged 26.80 fps over 218 frames. In the next encounter, all 122 fleet frames missed 30 fps. The game thread alone exceeded the 33.33 ms budget on 119 of them. Two frames outside the fleet sample exceeded 100 ms, with the longer one taking 175.59 ms.
+
+**What ran on the graphics worker while the game waited?** R1116 profiled the opening encounter. It averaged 26.69 fps, with 192 of 225 frames late. The flight did not reach another qualifying fleet encounter. The timing figures include all 225 frames. For the CPU breakdown we used the 216 with complete samples.
+
+At the first draw completion the game waited 2.49 ms per frame. The worker spent 1.65 ms of that on the CPU. Most samples there were in graphics command processing. Total waits for the worker averaged 4.81 ms per frame, including that first wait. Optimizing the first wait alone would still leave the average frame above 33.33 ms if all other costs stayed the same.
 
 **How did the opening fleet fight compare across the latest tests?** R1112 shared address checks for repeated reads and writes to the same object. On 140 opening frames matched by draw count, frame time averaged 36.93 ms. The two control runs took 37.15 and 36.36 ms. Moving independent instructions closer to memory loads in R1110 gave 37.13 ms. Neither change beat both controls.
 
