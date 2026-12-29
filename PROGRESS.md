@@ -66,6 +66,18 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Does another geometry buffer help in the Endor fleet fight?** R1074 rotated through three sets of geometry buffers. The opening fight ran at 26.71 fps. In the next fight, the game took more than 33.33 ms of CPU time on 106 of 121 frames. Only one of those 121 frames reached the display on time.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1074 Three sets of geometry buffers | 33.94 fps | 26.35 fps | 303 of 342 | 57.43 ms | 59.23 ms | 92 | 0 / 0 |
+| R1076 Check audio data in memory order, one function lost training | 33.59 fps | 26.08 fps | 665 of 722 | 51.91 ms | 68.28 ms | 119 | 0 / 0 |
+| R1078 Check audio data in memory order, training retained | 33.58 fps | 26.83 fps | 224 of 265 | 54.01 ms | 61.44 ms | 87 | 0 / 0 |
+
+**How much time does reverb take?** R1076 checked the exponent bits of the audio samples before swapping their byte order. One function lost its compiler training. A group of 512 reverb calls took 26.66 ms of CPU time on average, compared with 23.31 ms in R992. We counted 32 groups in R1076 and 10 in R992, using the scene on screen when each group ended. These times cover many frames.
+
+R1078 kept the training and averaged 23.26 ms across 11 groups, close to the original cost. The slowest 60 consecutive fleet frames averaged **25.88 fps**. All 60 missed the deadline. The recording contains 44 frames of later combat, compared with 502 in R1076. In the opening fight, with 220 or 221 frames in each recording, R1076 averaged 26.98 fps and R1078 averaged 26.78 fps. The shorter recording of later combat makes the full fleet averages difficult to compare. The player download is unchanged.
+
 **Did fetching game data earlier help?** R1068 lost compiler training for the 84 changed functions, so it could not isolate the effect of the memory hints. R1070 kept the training for all 29 modules. Its opening encounter ran at 26.93 fps, then all 81 frames in the next encounter missed the deadline. That second encounter averaged 25.28 fps. Neither build passed the audio check.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
