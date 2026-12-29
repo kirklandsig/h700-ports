@@ -66,6 +66,15 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Which part of the Endor fight costs the most?** R1090 used a recording of 97 consecutive fleet frames from R1088 to guide the compiler's choices in the graphics code. The opening fight averaged 27.20 fps across 220 frames. The next 45 qualifying frames averaged 26.02 fps. In the third encounter, 179 of 184 frames were late and the average fell to 24.91 fps. The game thread alone needed more than 33.33 ms on 183 of those 184 frames. The slowest continuous 60 took 2.54 seconds, or 23.64 fps.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1090 Compile the graphics code using the fleet recording | 33.84 fps | 26.10 fps | 404 of 449 | 57.68 ms | 75.44 ms | 60 | 0 / 0 |
+| R1092 Combine that recording with early actor data fetches | 33.00 fps | 27.09 fps | 258 of 304 | 61.47 ms | 69.42 ms | 52 | 0 / 0 |
+
+**Did the combined changes help the opening fight?** R1092 averaged 27.14 fps in that encounter, with 183 of 222 frames late. The game thread used 30.84 ms of CPU time per frame and spent another 4.27 ms on average waiting on the graphics queue. Both later encounters contributed only 41 qualifying frames each. They averaged 27.47 and 26.43 fps. With fewer frames from the toughest part of the flight, the higher fleet average alone does not establish an improvement. In the slowest continuous 60 frames, 59 were late. Neither flight logged an audio gap or drop.
+
 **Can fewer texture uploads keep the Endor fleet fight at 30 fps?** R1084 checked whether rows left untouched by shorter updates could stay on the GPU. Across 17,664 updates this saved 379 rows and still sent 1,144,101. The opening encounter averaged 26.96 fps. Every one of the 59 measured frames in the next encounter was late.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
