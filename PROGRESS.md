@@ -66,6 +66,17 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Does compiling the collision routines together help?** R1080 let the compiler optimize across three modules while using both training runs. In the opening fight, 189 of 222 frames missed the deadline. The game thread used more than 33.33 ms of CPU time on 22 of those 222 frames. Only 11 frames of the next fight qualified for measurement, and all 11 went over budget on the game thread alone.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1080 Compile three collision modules together | 32.78 fps | 27.00 fps | 200 of 233 | 53.84 ms | 58.79 ms | 75 | 0 / 0 |
+| R1082 Use ThinLTO across 17 game modules | 33.53 fps | 26.91 fps | 177 of 222 | 58.27 ms | 61.56 ms | 45 | 0 / 0 |
+
+**How did the two builds compare in the same encounter?** Each recording captured 222 frames of the opening fight. R1080 averaged **27.11 fps** and R1082 averaged **26.91 fps**. R1082 used ThinLTO so the compiler could optimize across 17 game modules. Game CPU time averaged 30.88 ms and 30.92 ms per frame respectively. Both builds missed the display deadline much more often than they ran out of CPU time on the game thread.
+
+The slowest 60 consecutive fleet frames averaged 26.17 fps in R1080 with all 60 late. In R1082 they averaged 25.89 fps with 50 late. No later encounter met the fleet criteria in R1082. Both recordings passed the audio checks. The player download is unchanged.
+
 **Does another geometry buffer help in the Endor fleet fight?** R1074 rotated through three sets of geometry buffers. The opening fight ran at 26.71 fps. In the next fight, the game took more than 33.33 ms of CPU time on 106 of 121 frames. Only one of those 121 frames reached the display on time.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
