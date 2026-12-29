@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.41 fps while moving** in A1454. The slowest 60 consecutive firing frames averaged **24.46 fps**, with all 60 late. A second test with a smaller drawing routine averaged 29.47 fps while moving. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.90 fps while moving** in A1462. Excluding screen captures, the slowest 60 consecutive firing frames averaged **25.06 fps**. Of those 60 frames, 59 missed the deadline. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,16 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does preloading more graphics work help the Endor fight?** R1126 ran the same executable as R992 with 853 graphics pipelines prepared before flight. It used the same 504 graphics programs as R1120. The opening fight still averaged 26.93 fps. All 47 sampled frames in the later fight were late.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1126 Expand the graphics pipeline cache before flight | 32.91 fps | 26.82 fps | 232 of 266 | 54.89 ms | 59.03 ms | 48 | 0 / 0 |
+
+Matching the opening by draw count gave 141 frames per run. Frame time averaged 37.20 ms in R1126, 36.63 ms in R1120 and 37.09 and 36.43 ms in the two controls. The slowest 60 consecutive fleet frames in R1126 averaged 25.92 fps, with 59 late. We saw no clear gain from the extra preload.
+
+R1128 sampled audio callbacks to check whether sound processing could start earlier. In all 87 fleet samples with complete coverage of the tracked memory accesses, a value used to select the next output buffer had changed since the previous callback ended. R1130 traced the writer to a counter that cycles through four buffers. A separate timing value also changed in all 59 fully tracked fleet samples. The second stage showed no changes in the direct reads we checked across the same 59 samples. We still need to check whether it depends on work done earlier in the same callback. Both traces add enough overhead to distort frame times, so we exclude them from the performance table.
 
 **Does faster data conversion help in the Endor battle?** R1122 changed how the CPU reads groups of game values. R1124 tried a separate change to how it loads and stores double precision values on the stack. Both flights preloaded the same 504 graphics programs as R1120.
 
