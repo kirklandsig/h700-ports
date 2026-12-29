@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.64 fps while moving** in A1476. The slowest 60 firing frames away from screen captures averaged **26.49 fps**. Of those 60 frames, 56 missed the deadline. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.10 fps while moving** in the A1480 timing test. Away from screen captures the slowest 60 consecutive firing frames averaged **26.14 fps**, with 51 late. These private trials leave the player downloads unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Why does Rogue Leader slow down during the Endor fleet fight?** In the R1148 timing run, the game thread used 31.98 ms per frame in the opening and 36.43 ms in the later fight. Sound callbacks accounted for 3.93 ms of that 4.45 ms increase. The game thread alone ran over budget on 74 of 78 later frames.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1146 Combine four audio filter outputs after checking coefficient range | 34.48 fps | 26.38 fps | 302 of 344 | 60.35 ms | 169.31 ms | 51 | 0 / 0 |
+| R1148 Measure game and sound CPU work | 33.18 fps | 26.29 fps | 256 of 298 | 57.07 ms | 69.75 ms | 43 | 0 / 0 |
+
+R1146 combined four filter results for 4,908,180 calls through the last complete report. All 3,199 live comparisons agreed with the original filter. The slowest 60 consecutive fleet frames averaged 24.49 fps. There was also a separate graphics stall. The thread submitting graphics work used 123.05 ms of CPU time during the longest frame. Audio gap and drop counters stayed at zero.
+
+R1148 measured all 298 fleet frames at the original sound settings. Each sound callback took about 0.79 ms of CPU time in the opening and 1.24 ms later on. Total callback time grew from 5.92 to 9.85 ms per frame, while other game-thread work changed from 26.06 to 26.58 ms. These measurements include profiling overhead. Both tests ran from temporary storage on the RG CubeXX. The installed player build is unchanged.
 
 **How smooth is the Endor fleet fight on the RG CubeXX?** R1142 and R1144 both averaged over 33 fps across the full flight. During fleet combat the slowest 60 consecutive frames averaged **25.69 and 25.23 fps** respectively. In R1144, one stretch of 67 late frames lasted 2.66 seconds.
 
