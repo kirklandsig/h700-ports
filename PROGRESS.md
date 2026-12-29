@@ -8,13 +8,21 @@ The [games table](README.md#games) lists releases and playable development build
 
 ### Where do the Halo 2 boarding and landing tests drop below 30 fps?
 
-The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **30.04 fps** with the alliance-aware controller. Its slowest five seconds averaged **25.16 fps**. All 139 firing samples targeted enemies and the game reached two later checkpoints. The large-quad change did not activate during this fight. The controller is confined to the automated test.
+The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.40 fps** in A1327. The slowest five seconds averaged **20.60 fps** and 114 consecutive frames missed the 30 fps deadline. The controller selected enemies in all 172 firing samples. The game reached two later checkpoints. These measurements use a private test build.
 
-[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **32.00 fps** across nine fights with the new indexed draw. The slowest five seconds averaged **29.25 fps**. That still leaves 917 of 3,333 frames over budget. The route climbs from the landing, takes the left hairpin and continues straight to bring the fight into view. Two runs using a CPU buffer for the same geometry averaged 31.02 and 33.85 fps. Their slowest five seconds averaged 27.58 and 28.52 fps. The player builds are unchanged.
+[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **35.83 fps** across four fights in A1329. With the camera facing the ruins entrance, the game averaged **34.30 fps** with 97 of 441 frames over 33.33 ms. The route climbs from the landing, turns sharply left and continues straight into the courtyard. The 56 frames with at least 160 draw calls in that view averaged 28.40 fps. The public downloads are unchanged.
 
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### Did reducing graphics copies help in the Endor fleet battle?
+
+R978 let the graphics worker read complete draw commands directly where their inputs stayed fixed. The opening battle averaged **26.56 fps** with 197 of 223 frames late. The controls averaged 27.17 and 27.08 fps. Later encounters averaged 25.38 fps across 60 frames and 23.95 fps across 41 frames. The slowest consecutive 60 frames across all encounters averaged 25.12 fps.
+
+The game still had to preserve the memory behind those commands. In the opening encounter R978 copied 1,023 KiB per frame for that purpose, compared with about 344 KiB on both controls. The different volume complicates comparisons. All 2,560 completed command checks matched through the last report. No audio gaps or dropped blocks were reported.
+
+**Could the graphics worker help with the remaining copy?** In R980 the worker took roughly half of the snapshot bytes. Both threads finished before the game resumed. At first contact the snapshot took 2.08 ms for 1,023 KiB per frame. That fight averaged 26.36 fps, with 192 of 222 frames late. The longer later battle averaged 25.27 fps across 366 frames. A separate encounter supplied just one qualifying interval. The slowest continuous 60 frames averaged 22.53 fps, with 59 late. No audio gaps or dropped blocks were reported. Both experiments remain outside the player builds.
 
 #### Did a separate audio thread help the fleet battle?
 
@@ -107,6 +115,8 @@ Every continuous 60-frame span in this table took more than two seconds to displ
 | R972 Adjust graphics queue batches | 31.67 | 25.69 | 405 of 442 | 58.51 ms | 68.22 ms | 121 | 59 | 0 / 0 |
 | R974 Separate audio mixing thread | 32.98 | 25.74 | 261 of 282 | 56.53 ms | 71.27 ms | 65 | 55 | 0 / 0 |
 | R976 Streaming stores for graphics snapshots | 34.23 | 27.10 | 175 of 221 | 57.68 ms | 63.83 ms | 84 | 48 | 0 / 0 |
+| R978 Direct reads of immutable draw data | 33.22 | 25.98 | 295 of 324 | 58.39 ms | 69.77 ms | 87 | 56 | 0 / 0 |
+| R980 Share snapshot copies with the graphics worker | 33.29 | 25.67 | 547 of 589 | 64.46 ms | 87.98 ms | 69 | 59 | 0 / 0 |
 
 We counted frames under player control with at least 8,000 draw commands. The p99 column gives the time within which 99% of those frames finished. We compared the first and later fights in R956 in 19 shared groups of 25 draws, each weighted by its smaller frame count. The total weight was 51. Both groups averaged about 8,980 draws per frame.
 
