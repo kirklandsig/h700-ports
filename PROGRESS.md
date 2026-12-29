@@ -6,6 +6,12 @@ The [games table](README.md#games) lists releases and playable development build
 
 ## 2026-12-28
 
+### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
+
+[Halo 2 in the tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-reusing-more-materials-keep-halo-2-at-30-fps-in-metropolis) averaged **30.39 fps** in A1342. The slowest 60 consecutive firing frames averaged **24.32 fps**, with 58 of those frames over 33.33 ms. These private tests used the original CubeXX with stereo audio. The downloads are unchanged.
+
+The second material lookup succeeded 4.8% of the time. At similar positions with the same draw counts, mean frame times differed by about 0.05 ms. We kept the existing player build.
+
 ### What changed in the Metropolis tank fight on the CubeXX?
 
 [Halo 2 on the bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-refreshing-the-index-buffer-prevent-stalls-in-the-metropolis-tank-fight) averaged **31.92 and 29.75 fps** on two approaches in A1336. The slowest 60 consecutive firing frames averaged **27.44 and 25.66 fps**. The second approach missed 97 deadlines in a row. These were private runs with stereo audio. The downloadable build is unchanged.
@@ -21,6 +27,30 @@ The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
+
+#### Why does Rogue Leader sometimes copy three times as much texture data?
+
+A single frame during loading could look like live flight. That started texture tracking before the game had finished writing its data. The renderer then had to keep copying pages it could otherwise have reused throughout the battle.
+
+On the original Anbernic RG CubeXX, we checked 28 private Endor flights. For each flight we averaged the amount copied and the time it took over the first 160 fleet frames with at least 8,000 draws, excluding loading. The table gives the median of those averages.
+
+| Start of texture tracking | Flights | Copied per frame | Copy time per frame |
+| --- | ---: | ---: | ---: |
+| During loading | 13 | 1,038 KiB | 2.00 ms |
+| During flight | 15 | 354 KiB | 0.92 ms |
+| R992 after two consecutive flight frames | 1 | 350 KiB | 0.95 ms |
+
+R992 ignored one isolated frame during loading. The renderer kept checking for writes and reused only pages that stayed unchanged. Copying returned to the normal range. **Fleet combat still fell below 30 fps.** The controls already had normal copy times, and the new build performed about the same in that fight.
+
+| Private build | Full flight fps | Opening fleet fps | Late in the opening fight | Longest fleet frame | Audio gaps / drops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R932 | 34.21 | 27.17 | 177 of 223 | 80.79 ms | 0 / 0 |
+| R934 repeat | 33.94 | 27.08 | 179 of 221 | 66.83 ms | 0 / 0 |
+| R992 | 34.65 | 27.02 | 177 of 220 | 57.51 ms | 0 / 0 |
+
+In R992, 32 fleet frames in a row missed the deadline. The slowest 60 consecutive fleet frames averaged 25.77 fps. The longest frame anywhere in the flight was 190.99 ms. Only the opening engagement met the fleet test criteria in this run.
+
+R988 tested prefetching object data and reached another engagement. It averaged 26.60 fps in the opening fight and 24.17 fps over 98 later frames. It also started tracking textures early. That complicates any comparison of the prefetch change. The public build is unchanged.
 
 #### Why did we exclude Rogue Leader R982 from the Endor results?
 
