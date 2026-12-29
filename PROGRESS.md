@@ -16,6 +16,14 @@ The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic
 
 **R956 averaged 26.19 fps in the first fight and 22.84 fps later in the flight.** All 89 later fleet frames missed the 33.33 ms deadline. This build measured where the game thread spent its time. Sampling adds work, so we use this flight to locate delays and test changes with sampling off.
 
+#### Did a separate audio thread help the fleet battle?
+
+**No.** The first fleet encounter ran at **26.06 fps** with the audio helper, below **27.17** and **27.08 fps** on the two control runs. R974 moved 1,405,633 of 4,570,644 groups of volume adjustments to another core through the last report. A separate ARM test compared 13,296 voices across 2,048 command lists. The audio output and game memory matched the original mixer byte for byte. On the handheld, the slowest 60 frames still averaged **24.34 fps**, with 55 late. The game thread used 32.38 ms of CPU time per frame in that stretch and spent another 6.68 ms waiting for the graphics worker.
+
+R972 let the graphics queue collect up to 32 draws when the previous batch was still outstanding. The first fleet encounter ran at **26.46 fps**. The two later groups ran at 25.46 and 23.70 fps. The amount of later combat varies across runs, so the opening encounter gives a more consistent comparison.
+
+**Did a faster memory copy help?** R976 used streaming stores when copying graphics data for the next frame. Its **27.10 fps** in the opening battle fell between the two control runs. All three copied about 344 KiB per fleet frame. The copy took 0.89 ms in R976, compared with 0.88 and 0.96 ms in the controls. All 1,278 sampled comparisons through the last report matched. Only the opening battle had enough draws to qualify in any of those three runs. None of these changes are in the download.
+
 #### Did moving the Endor graphics worker to another core help?
 
 **The opening fight still averaged about 26.5 fps.** R970 swapped the graphics worker and the command queue worker within the game. The main and rendering threads stayed in place. The 224 fleet frames in the opening encounter averaged 26.51 fps, with 198 late. R966 averaged 26.89 fps over 220 such frames. Only ten frames met the fleet threshold in the later encounter on R970, so that encounter is too short for a comparison.
@@ -96,6 +104,9 @@ Every continuous 60-frame span in this table took more than two seconds to displ
 | R966 Measure worker scheduling delays | 34.08 | 26.41 | 288 of 337 | 57.75 ms | 69.92 ms | 65 | 60 | 0 / 0 |
 | R968 Second audio gain ramp | 32.87 | 26.57 | 304 of 349 | 53.93 ms | 63.26 ms | 51 | 45 | 0 / 0 |
 | R970 Swap the graphics and FIFO worker cores | 32.75 | 26.48 | 208 of 234 | 58.31 ms | 72.47 ms | 71 | 51 | 0 / 0 |
+| R972 Adjust graphics queue batches | 31.67 | 25.69 | 405 of 442 | 58.51 ms | 68.22 ms | 121 | 59 | 0 / 0 |
+| R974 Separate audio mixing thread | 32.98 | 25.74 | 261 of 282 | 56.53 ms | 71.27 ms | 65 | 55 | 0 / 0 |
+| R976 Streaming stores for graphics snapshots | 34.23 | 27.10 | 175 of 221 | 57.68 ms | 63.83 ms | 84 | 48 | 0 / 0 |
 
 We counted frames under player control with at least 8,000 draw commands. The p99 column gives the time within which 99% of those frames finished. We compared the first and later fights in R956 in 19 shared groups of 25 draws, each weighted by its smaller frame count. The total weight was 51. Both groups averaged about 8,980 draws per frame.
 
