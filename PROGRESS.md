@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.06 fps while moving** in test A1584. Of 4,362 frames, 2,347 ran late. The slowest 60 consecutive firing frames averaged **25.13 fps** and all 60 ran late. The game thread alone took 37.43 ms per frame during that stretch. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.78 fps while moving** in test A1586. Of 3,756 frames, 1,397 ran late. The slowest 60 consecutive firing frames averaged **23.57 fps**. Excluding screen captures still left a stretch averaging **24.22 fps** with 59 frames late. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,20 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does the opening speed hold up in later fleet combat?** R1268 recorded 222 opening fleet frames and 167 later ones. The opening averaged **28.05 fps** with 161 frames late. Later combat averaged **25.60 fps** with 160 late. The slowest 60 consecutive fleet frames averaged **25.32 fps**, with 59 late.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1268 Combine studio output updates | 35.77 fps | 26.94 fps | 321 of 389 | 53.74 ms | 63.57 ms | 45 | 0 / 0 | 11 / 0 |
+
+We grouped the opening by 100 draws across six runs. At a common weight of 181 frames per run, frame times averaged 36.96 ms in R1250, 35.95 in R1260, 36.22 in R1262, 35.53 in R1264, 36.22 in R1266 and 35.72 in R1268. The change in R1268 never reached its first report at 8,192 uses, so we cannot establish how often it ran. All 22,294 queued texture copies completed. The game used the same 506 graphics programs.
+
+**Can the game run the entire audio callback early?** In R1270 we sampled 2,064 pairs of consecutive callbacks. We kept the 1,190 pairs that fit within a single frame of controlled flight. In every pair the game wrote at least one byte outside the stack region that the next callback read before overwriting it. The values could have stayed identical. A worker would still need to validate those inputs before using an early result.
+
+We found no such overlap in the tracked reverb or mixer inputs, including in the 57 samples from the opening fleet fight and 116 later samples with at least 6,000 draws. Some reads, including those through other memory access functions and the separate audio memory, were outside the trace. This makes those two stages worth investigating. It does not prove they can safely run independently.
+
+The instrumentation itself slowed the game. The 221 fleet frames in R1270 all came from the opening and averaged 23.23 fps. We excluded this diagnostic from the speed comparison. There were no audio gaps or drops in 36 reports entirely within controlled play. The player download is unchanged.
 
 **What improved in the opening Endor battle?** R1264 combines the two changes from R1260 and R1262. The worker completed all 23,477 queued texture copies. The renderer avoided 90.16% of the candidate depth updates because the next command replaced the value before anything used it.
 
