@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.04 fps while moving** with shared shader constants in A1640. Of 3,848 moving frames, 1,149 missed the deadline. The slowest 60 firing frames outside screen captures averaged **28.17 fps**, with 38 late.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.89 fps while moving** in A1646. Of 3,828 moving frames, 885 missed the deadline. Outside screen captures, the slowest 60 consecutive firing frames averaged **27.92 fps**, with 42 late.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,14 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did reusing shader descriptions help the fleet fight?** In R1324 the renderer reused 711,981 of 1,048,576 descriptions through its last complete count. All 3,434 checks against a fresh calculation agreed. The game still looked up the pipeline, bound textures and updated the data sent to shaders.
+
+The fleet fight averaged 27.67 fps. In the opening, 162 of 222 frames ran late and the slowest consecutive 30 averaged 24.74 fps. Matching by draw count and flight progress gave a common weight of 156 opening frames. R1264 took 35.73 ms per frame and R1324 took 35.69 ms, too close to tell if reusing descriptions helped. The longest frame across the whole flight took 86.82 ms with 7,228 draws, below the 8,000-draw threshold for the fleet sample.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1324 Reuse exact shader descriptions across primitive types | 33.91 fps | 27.67 fps | 187 of 252 | 54.68 ms | 57.77 ms | 86 | 0 / 0 | 13 / 0 |
 
 **Can the graphics worker take larger batches when busy?** R1320 set the next batch to 24 draws if the previous one was still in the queue, or four when the queue had cleared. It averaged 23.27 draws per batch over the first 1,638,400 batches. The fleet sample included 220 frames in the opening and 574 later in the flight, so the overall fleet average is sensitive to which part of the mission the fighter reached.
 
