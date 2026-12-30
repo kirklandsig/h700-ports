@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.89 fps while moving** in A1646, with 885 of 3,828 frames late. Sending groups of transforms to a second worker in A1656 gave 30.86 fps with 1,271 of 3,828 frames late.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.00 fps while moving** in the A1658 profiling run. In the hardest 60 firing frames away from screen captures, 58 missed the deadline. The game thread alone used more than 33.33 ms on 47.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,13 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does the CPU bottleneck change during Endor?** In R1328 the game thread averaged 29.47 ms per fleet frame in the opening encounter and 34.50 ms in the second. The graphics submission call used 22.27 ms and 27.04 ms of CPU time respectively. These threads overlap. The game thread alone exceeded 33.33 ms on 3 of 222 opening fleet frames and 123 of 170 later fleet frames. In the slowest 30 consecutive fleet frames of the second encounter, every frame ran late and the average fell to 24.14 fps.
+
+| R1328 fleet encounter | Fleet frames | Mean fps | Above 33.33 ms | Longest late run | Slowest 30 consecutive frames |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Opening | 222 | 27.57 | 187 | 96 | 24.54 fps |
+| Second | 170 | 25.23 | 168 | 89 | 24.14 fps |
 
 **How much of the four-core CPU did Endor use?** During one two-second stretch of the second fight, R1328 used about 3.38 cores. The render worker used 97% of a core, the game thread 87%, the graphics command reader 82% and the GX worker 41%. The 47 fleet intervals inside that sample averaged 25.41 fps. Thread times came from the game process at two-second intervals, aligned to the frame log. They exclude work in other processes.
 
