@@ -376,10 +376,11 @@ private:
 
     // Ten-bit acceleration. A sideways remote tilts around X. Keep the length
     // of gravity at the calibrated 104 counts per g. Full tilt is about 60 degrees.
+    // Y points to the back of the remote, its right end when held sideways: right end down is negative.
     void acceleration(std::uint16_t a[3], bool shaking) {
         const int y = tilt_ * 90 / 100;
         a[0] = 0x200;
-        a[1] = static_cast<std::uint16_t>(0x200 + y);
+        a[1] = static_cast<std::uint16_t>(0x200 - y);
         a[2] = static_cast<std::uint16_t>(0x200 + std::lround(std::sqrt(104 * 104 - y * y)));
         if (shaking) {
             const bool phase = (shake_phase_++ / 3) & 1;
