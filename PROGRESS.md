@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.84 fps while moving** in A1512 and **29.35 fps** in A1514. Away from screen captures, the slowest 60 consecutive firing frames averaged **25.10 and 23.29 fps** respectively. All 60 ran late in both tests. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.05 fps while moving** in A1520. The game missed 1,477 of 3,545 frame deadlines. Away from screen captures, the slowest 60 consecutive firing frames averaged **26.47 fps**, with 52 late. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**How much does a faster game thread help in Endor?** R1200 removed optional function entry tracing from 29 modules in a private test. In comparable portions of later battles, the game thread used 35.63 ms in R1184 and 32.34 ms in R1200. Frame time went from 39.97 to 37.92 ms. Waiting on the graphics worker and the command queue took 4.97 ms combined in R1200. This comparison matches the battle segment and groups of 100 draws, with a common weight of 90 frames.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1196 Check array bounds for groups of draws | 32.57 fps | 26.29 fps | 797 of 856 | 54.38 ms | 70.60 ms | 176 | 0 / 0 | 9 / 0 |
+| R1198 Send graphics commands in groups | 35.21 fps | 26.83 fps | 185 of 221 | 55.10 ms | 66.24 ms | 23 | 0 / 0 | 11 / 0 |
+| R1200 Omit optional function entry tracing | 33.09 fps | 26.02 fps | 343 of 385 | 59.45 ms | 75.01 ms | 87 | 0 / 0 | 13 / 8 |
+
+The three opening battles averaged 26.96, 26.83 and 27.08 fps respectively. Only the opening qualified in R1198. R1196 averaged 26.05 fps in its 631 later fleet frames, with 611 late. R1200 averaged 24.67 fps over 161 later frames, with 156 late.
+
+**Short battles can fall outside the 60-frame measurement.** R1200's slowest continuous 60 fleet frames averaged 26.11 fps. A separate engagement lasted only 53 qualifying frames and averaged 21.74 fps. All 53 missed the deadline, and the slowest 30 averaged 21.23 fps. The game thread used 40.31 ms per frame in that engagement. These results do not establish a sustained 30 fps.
 
 **What happened when we reduced the size of the ARM code?** In the opening Endor battle, R1184 averaged 27.11 fps. R1190 addressed shared data directly and averaged 26.86 fps. R1192 replaced repeated sequences of instructions with calls to shared routines. That reduced the size of the compiled code in 29 modules by another 8%, but the opening battle fell to 25.91 fps. R1194 grouped frequently executed code together, averaging 27.07 fps in that same opening battle.
 
