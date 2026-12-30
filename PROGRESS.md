@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.32 fps while moving** in A1502. Away from screen captures the slowest 60 firing frames averaged **23.61 fps** and all 60 ran late. This experiment skipped some input checks. The download is unchanged. These private trials leave the player downloads unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.26 fps while moving** in A1504. Of 3,625 frames, 1,109 ran late. Away from screen captures the slowest 60 firing frames averaged **25.21 fps**, with 55 late. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,27 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Rogue Leader still falls below 30 fps in the Endor fleet fight on RG CubeXX.** R1182 averaged 33.64 fps across controlled flight and 26.77 fps in the fleet fight. Its slowest 60 consecutive fleet frames averaged 25.96 fps, with 59 late. The download is unchanged.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1176 Check audio data at callback return | 33.64 fps | 26.99 fps | 605 of 700 | 52.84 ms | 66.37 ms | 94 | 0 / 0 | 10 / 0 |
+| R1178 Combine parallel audio preparation, draw batches and preloading | 32.80 fps | 26.60 fps | 234 of 276 | 60.39 ms | 67.00 ms | 78 | 1 / 0 | 11 / 2 |
+| R1180 Preload one more program and trace submissions | 32.47 fps | 26.45 fps | 220 of 252 | 63.97 ms | 73.91 ms | 63 | 0 / 0 | 9 / 0 |
+| R1182 Repeat R1178 with 505 graphics programs preloaded | 33.64 fps | 26.77 fps | 210 of 243 | 58.47 ms | 62.88 ms | 50 | 0 / 0 | 8 / 0 |
+
+**How much audio work could overlap?** R1176 checked the memory touched by the audio processor in 2,424 sampled callbacks, 179 of them in fleet combat. None of the sampled data had changed at callback return. An average of 0.47 ms of work remained in each sampled fleet callback after mixing. These checks cannot rule out earlier reads or changes between the two observations.
+
+**Where did the long pause come from?** R1178 grouped 16,539,601 draws into 2,986,610 writes and used 956,760 prepared voices through the last complete reports. In the opening fight, grouping by draw counts gave 172 frames of common weight per run. R1172 took 36.88 ms per frame and R1178 took 37.31 ms. R1178 spent about 0.49 ms less on game CPU time and waited about 1.39 ms longer for the graphics worker.
+
+Outside the fleet fight, one R1178 frame took 662.87 ms. Graphics submission used 562.31 ms of CPU time. A new graphics program compiled during that submission. Its reported compile time of 187.9 ms covers only part of the stall. The resulting cache matched two earlier recordings and contained all 504 starting programs plus one more.
+
+R1180 loaded all 505 programs at startup and traced graphics submissions. No new pipeline or shader creation calls appeared in flight. The 860 pipeline entries and 1,407 Dawn entries stayed unchanged. Two frames under player control still exceeded 80 ms, both outside fleet contact. The longest took 181.07 ms. The builds and routes differ, so this comparison cannot tell us how much time preloading alone saved.
+
+**Did preloading help on the same executable?** R1182 repeated R1178 with the extra program. The driver reported 636 loads, zero compilations and zero omitted draws. The cache stayed byte for byte identical. The longest frame under player control took 68.10 ms, down from 662.87 ms. A submission outside player control still took 306 ms. One repeat cannot establish that the longer pause is gone.
+
+In the opening fight, matching 100-draw ranges across six runs gave 190 frames of common weight per run. The same executable averaged 37.30 ms per frame with 504 programs and 37.34 ms with 505. This change did little for sustained combat speed.
 
 **The RG CubeXX still falls below 30 fps in the Endor fleet fight.** R1172 averaged 33.42 fps across controlled flight and 26.64 fps during fleet contact. The slowest 60 consecutive fleet frames averaged 26.29 fps, with 50 late. The download is unchanged.
 
