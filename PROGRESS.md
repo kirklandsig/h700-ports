@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.67 fps while moving** in A1632. Of 3,501 moving frames, 1,228 ran late. The slowest 60 firing frames outside screen captures averaged **26.71 fps**, with 55 late.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.76 fps while moving** with four transform jobs per handoff. Of 3,999 moving frames, 1,324 ran late. The slowest 60 firing frames outside screen captures averaged **28.05 fps**, with 36 late.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,15 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does less clipping math help the fleet battle?** In R1316 the renderer could test one boundary once the previous vertices in a strip had ruled out all the others. Its last full report counted 10,485,760 groups with a single remaining boundary. We checked 2,816 against the full calculation. R1318 separately extended the R1312 method to more types of geometry. It found 736,445 additional groups completely outside the view and restarted the full calculation for 49,987 crossings.
+
+Both runs used the same 416 by 312 resolution and starting caches. Matching the opening fight by draw count and progress gave 151 frames of common weight for the first comparison. R1312 averaged 35.02 ms and R1316 took 36.03 ms. In the second comparison, at a common weight of 141, R1312 averaged 34.72 ms and R1318 took 35.74 ms. Neither change improved the opening. All of R1318's fleet frames were in that opening. R1316 also recorded 17 later in the flight.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1316 Check the remaining edge of a triangle strip | 34.95 fps | 27.94 fps | 174 of 238 | 52.03 ms | 64.12 ms | 51 | 0 / 0 | 12 / 0 |
+| R1318 Delay division on more types of geometry | 34.93 fps | 27.80 fps | 165 of 221 | 52.68 ms | 71.08 ms | 21 | 0 / 0 | 17 / 0 |
 
 **Does delaying perspective division make the Endor fleet fight faster?** R1312 checked whether the vertices of a strip were all beyond the same edge of the view. We delayed the division and winding calculation until a strip crossed that edge. In the last complete report 7,926,066 strips with 105,885,388 vertices stayed outside. The renderer went back through the full calculation on 134,862 crossings and checked another 7,996 strips that stayed outside.
 
