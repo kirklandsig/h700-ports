@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.76 fps while moving** in A1598. Of 3,514 frames, 1,571 ran late. The slowest 60 moving frames averaged **23.69 fps** and the slowest 60 firing frames averaged **25.84 fps**. Neither stretch included screen captures. This private test measured rendering time.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.19 fps while moving** in A1602, a private timing test. Of 3,213 frames, 1,622 ran late. Outside screen captures, the slowest 60 moving frames averaged **23.06 fps** and the slowest 60 firing frames averaged **23.20 fps**. Each stretch had 59 late frames.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Can the audio worker help Rogue Leader hold 30 fps?** In R1282 the stereo worker prepared the data that the mixer writes back to each voice. The game accepted 930,999 results after comparing the inputs and checked another 9,346 against the normal path. Across the opening fight it averaged 28.17 fps. The next fleet fight averaged 25.91 fps over 43 frames, with 42 late.
+
+R1284 tested a separate change to process consecutive reverb samples together. The last complete report covered 30,442,530 samples and 6,521 interruptions. The opening fight averaged 27.81 fps, with 174 of 225 frames late. The next fight averaged 25.12 fps, with 89 of 90 late.
+
+To compare R1284 against R1264 we grouped opening frames by 100 draws across four flights, including R1250 and R1268. At a common weight of 188 frames, R1264 took 35.49 ms per frame and R1284 took 35.98 ms. Grouping by 50 draws and 15 frames of flight reduced the weight to 93 and both took 35.40 ms. We found no reliable speedup. Both audio tests had clean reports during uninterrupted player control. Every reported audio gap or drop came from a window that crossed a change in control.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1282 Prepare voice parameters on the stereo worker | 33.64 fps | 27.78 fps | 195 of 266 | 54.34 ms | 76.40 ms | 49 | 0 / 0 | 13 / 3 |
+| R1284 Process reverb samples in contiguous groups | 33.62 fps | 26.98 fps | 263 of 315 | 56.53 ms | 63.80 ms | 61 | 0 / 0 | 10 / 0 |
 
 **Did fetching graphics data earlier help Endor?** R1280 randomly enabled memory hints while the game waited for the graphics worker. Hints used the previous frame's copy ranges. The game still copied current data after the worker finished. We excluded 15 frames where hints crossed a reporting boundary. None were fleet frames.
 
