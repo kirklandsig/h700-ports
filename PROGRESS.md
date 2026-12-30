@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.02 fps while moving** in A1590. Of 3,487 frames, 1,853 ran late. The slowest 60 consecutive firing frames averaged **24.80 fps**, with 59 late and no screen captures. These are private device tests.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.41 fps while moving** in A1594. Of 3,824 frames, 1,890 ran late. The slowest 60 consecutive firing frames averaged **22.61 fps**. All 60 missed the deadline, with no screen captures in that stretch. This was a private test.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,20 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did checking groups of draws speed up Endor?** R1276 checked whether a whole group of prepared draws could use the current vertex arrays. If the bounds did not fit, the game checked the draws individually. The group check covered 12,719,881 draws, about 80% of the draws on this path. All 12,944 comparisons with individual checks agreed.
+
+The opening fight averaged **27.68 fps**, with 169 of 223 frames late. Matching the opening by draw count gave 187 frames of common weight. R1264 and its repeat R1268 took 35.34 and 35.51 ms per frame. R1276 took 35.96 ms. The wait for the graphics worker fell to 1.76 ms, but the wait for the graphics queue rose to 3.20 ms. Matching more closely by both draw count and frame number gave the same conclusion.
+
+Only three later fleet frames qualified. The full flight averaged 34.23 fps, but the slowest continuous 30 frames in the opening fight averaged **24.47 fps**. All ten audio gaps came in reports that crossed the boundary of player control.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1276 Check vertex ranges by draw group | 34.23 fps | 27.61 fps | 172 of 226 | 55.22 ms | 66.50 ms | 35 | 0 / 0 | 10 / 0 |
+
+**Could the game start the entire audio callback early?** In R1274 we tracked memory writes between callbacks and compared them with the inputs read by the next callback. All 1,230 sampled pairs during controlled play used at least one changed byte outside the stack, including all 91 pairs in frames with at least 8,000 draws. Starting from the previous callback's state would have supplied stale inputs every time.
+
+We saw no overlap for new inputs first read by the reverb or mixer stages. The trace covers selected guest code and mapped memory. It cannot rule out dependencies on earlier stages, hardware or other code. It also adds substantial overhead, so we excluded R1274 from the speed comparison.
 
 **Can the audio worker combine more sounds?** R1272 combined up to 16 predicted voices. The game used a larger sum only when removing the extra voices would take fewer buffers than the old mix. Across 64,512 reported lists the game thread combined 247,827 buffers for accepted predictions, down from the 454,220 that groups of four would have required for those same predictions. All 324 checks of the larger sums matched.
 
