@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.40 fps while moving** in A1610, a diagnostic replay. Of 4,003 frames, 1,889 ran late. Outside screen captures, the slowest 60 moving frames averaged **23.57 fps** and the slowest 60 firing frames averaged **24.64 fps**. Those stretches had 60 and 56 late frames respectively.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **26.78 fps while moving** in A1612. On the Metropolis bridge, 2,967 of 3,749 moving frames missed the deadline. Away from screen captures the slowest 60 firing frames averaged **21.97 fps**. We kept the earlier vertex format.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did fewer wakeups speed up Endor?** R1294 skipped 4,496,473 of 4,587,520 calls to wake the graphics worker. Across opening frames matched by draw count with a common weight of 203, the average wait for the graphics bridge fell from 3.28 ms in R1264 to 1.54 ms. The wait for the command queue rose from 2.14 to 3.13 ms. Total frame time held near 35.5 ms. The slowest stretch of 60 consecutive fleet frames averaged 27.27 fps.
+
+**Can we mix the next block of sound early?** In R1296 the audio worker prepared the combined result of every voice in a block. We checked the full list of voices, parameters and sample bytes before using the result. At the last counter update, 18,027 of 60,862 attempts matched. The game checked 267 against the usual mixer and used 17,760. The slowest 60 fleet frames averaged 25.14 fps, with 55 late.
+
+Across those same opening frames, R1264, R1294 and R1296 averaged 35.52, 35.55 and 35.76 ms. Matching by both draw count and position in the fight gave 35.39, 35.40 and 35.79 ms. Neither change fixed the missed deadlines. R1296 also recorded a 91.29 ms frame at 6,119 draws, below the 8,000 draw cutoff for the fleet results. All sound gaps in both flights came in reports spanning a change of control.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1294 Wake the graphics worker when waiting | 32.91 fps | 26.83 fps | 286 of 335 | 47.13 ms | 66.67 ms | 54 | 0 / 0 | 11 / 0 |
+| R1296 Check a full mix before using it | 34.49 fps | 27.27 fps | 371 of 459 | 52.39 ms | 69.04 ms | 62 | 0 / 0 | 10 / 0 |
 
 **How long can the mixer work before playback?** R1290 compared 640 bytes of stereo output with the buffer handed to playback. All 2,399 sampled transfers during player control matched the mixer output with two newer command lists already processed. In the fleet fight the shortest gap from mix completion to playback was 6.16 ms and the median was 14.49 ms. The game may use other mixer outputs much earlier. We kept audio synchronous.
 
