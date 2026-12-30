@@ -10,17 +10,17 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.78 fps while moving** in test A1586. Of 3,756 frames, 1,397 ran late. The slowest 60 consecutive firing frames averaged **23.57 fps**. Excluding screen captures still left a stretch averaging **24.22 fps** with 59 frames late. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.02 fps while moving** in A1590. Of 3,487 frames, 1,853 ran late. The slowest 60 consecutive firing frames averaged **24.80 fps**, with 59 late and no screen captures. These are private device tests.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
-[Halo 2 in the tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-reusing-more-materials-keep-halo-2-at-30-fps-in-metropolis) averaged **30.39 fps** in A1342. The slowest 60 consecutive firing frames averaged **24.32 fps**, with 58 of those frames over 33.33 ms. These private tests used the original CubeXX with stereo audio. The downloads are unchanged.
+[Halo 2 in the tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-reusing-more-materials-keep-halo-2-at-30-fps-in-metropolis) averaged **30.39 fps** in A1342. The slowest 60 consecutive firing frames averaged **24.32 fps**, with 58 of those frames over 33.33 ms. These private tests used the original CubeXX with stereo audio. The installed builds are unchanged.
 
 The second material lookup succeeded 4.8% of the time. At similar positions with the same draw counts, mean frame times differed by about 0.05 ms. We kept the existing player build.
 
 ### What changed in the Metropolis tank fight on the CubeXX?
 
-[Halo 2 on the bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-refreshing-the-index-buffer-prevent-stalls-in-the-metropolis-tank-fight) averaged **31.92 and 29.75 fps** on two approaches in A1336. The slowest 60 consecutive firing frames averaged **27.44 and 25.66 fps**. The second approach missed 97 deadlines in a row. These were private runs with stereo audio. The downloadable build is unchanged.
+[Halo 2 on the bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-refreshing-the-index-buffer-prevent-stalls-in-the-metropolis-tank-fight) averaged **31.92 and 29.75 fps** on two approaches in A1336. The slowest 60 consecutive firing frames averaged **27.44 and 25.66 fps**. The second approach missed 97 deadlines in a row. These were private runs with stereo audio. The installed build is unchanged.
 
 Replacing the index buffer periodically eliminated a repeating series of page faults in one instrumented run. The CubeXX reported 84.41 MiB more available memory at 360 seconds in that comparison and 89.70 MiB more in a second comparison without the timing probes. These are whole-system readings. The longest moving frame in A1336 still took 152.07 ms. At matched positions and draw counts, the share of late frames rose from 25.1% to 30.1%.
 
@@ -28,7 +28,7 @@ Replacing the index buffer periodically eliminated a repeating series of page fa
 
 The [Cairo Station boarding test](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.75 fps** in A1351. The slowest five seconds averaged **23.95 fps** and 95 consecutive frames missed the 30 fps deadline. The controller aimed at enemies in all 232 firing samples. These measurements use a private test build.
 
-[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **35.83 fps** across four fights in A1329. With the camera facing the ruins entrance, the game averaged **34.30 fps** with 97 of 441 frames over 33.33 ms. The route climbs from the landing, turns sharply left and continues straight into the courtyard. The 56 frames with at least 160 draw calls in that view averaged 28.40 fps. The public downloads are unchanged.
+[Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **35.83 fps** across four fights in A1329. With the camera facing the ruins entrance, the game averaged **34.30 fps** with 97 of 441 frames over 33.33 ms. The route climbs from the landing, turns sharply left and continues straight into the courtyard. The 56 frames with at least 160 draw calls in that view averaged 28.40 fps. These were private device tests.
 
 ### What slows down Rogue Leader after the first Endor fleet battle?
 
@@ -47,11 +47,11 @@ R1002 let the graphics thread use an existing copy of a draw when the data could
 
 Both experiments stayed close to the two earlier runs. R1002 spent 3.82 ms per frame waiting on the graphics command queue in the opening fight, up from 2.34 and 2.57 ms. R1004 used the combined code for 13.49 million of 14.56 million checks by its last report. Its main thread used 30.82 ms per opening frame, within the 30.72 to 31.09 ms range of the earlier runs.
 
-We also compared the opening by draw count. Across 34 shared groups of ten draws, weighted by the smallest count in each group (91 frames), the four frame times averaged 36.67, 37.12, 36.91 and 37.26 ms in table order. The 30 fps budget is 33.33 ms. We kept both experiments out of the player download.
+We also compared the opening by draw count. Across 34 shared groups of ten draws, weighted by the smallest count in each group (91 frames), the four frame times averaged 36.67, 37.12, 36.91 and 37.26 ms in table order. The 30 fps budget is 33.33 ms. We kept both experiments out of the installed build.
 
 #### How fast is the Endor fleet battle on RG CubeXX?
 
-**R1026 averaged 27.02 fps across two stretches of fleet combat.** The full flight averaged 35.13 fps, with no audio gaps or dropped blocks reported. During fleet combat the longest run of frames meeting the 30 fps deadline was just three. These are private test results. The player download is unchanged.
+**R1026 averaged 27.02 fps across two stretches of fleet combat.** The full flight averaged 35.13 fps, with no audio gaps or dropped blocks reported. During fleet combat the longest run of frames meeting the 30 fps deadline was just three. These are private test results. The installed build is unchanged.
 
 | RG CubeXX test | Flight fps | Fleet fps | Fleet frames late | Fleet 99th percentile | Longest fleet frame | Most late in a row | Slowest 60 fleet frames |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -66,6 +66,16 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Can the audio worker combine more sounds?** R1272 combined up to 16 predicted voices. The game used a larger sum only when removing the extra voices would take fewer buffers than the old mix. Across 64,512 reported lists the game thread combined 247,827 buffers for accepted predictions, down from the 454,220 that groups of four would have required for those same predictions. All 324 checks of the larger sums matched.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1272 Combine up to 16 predicted voices | 34.26 fps | 27.98 fps | 155 of 221 | 56.15 ms | 69.33 ms | 21 | 0 / 0 | 12 / 4 |
+
+Reducing that buffer count by 45% gave no clear speedup. All 221 fleet frames in R1272 were from the opening. The slowest 60 consecutive fleet frames averaged **27.12 fps** with 38 late. Matching the opening by 100 draws across four flights gave a common weight of 200 frames. Frame time averaged 36.93 ms in R1250, 35.55 in R1264, 35.70 in R1268 and 35.73 in R1272. With narrower groups of 50 draws and 15 frames, the common weight fell to 99 and R1264 and R1272 averaged 35.60 and 35.65 ms respectively.
+
+The worker completed all 23,164 texture copies. All 506 cached graphics programs stayed unchanged. The audio reports entirely within controlled flight recorded no gaps or drops.
+
 **Does the opening speed hold up in later fleet combat?** R1268 recorded 222 opening fleet frames and 167 later ones. The opening averaged **28.05 fps** with 161 frames late. Later combat averaged **25.60 fps** with 160 late. The slowest 60 consecutive fleet frames averaged **25.32 fps**, with 59 late.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
@@ -78,7 +88,7 @@ We grouped the opening by 100 draws across six runs. At a common weight of 181 f
 
 We found no such overlap in the tracked reverb or mixer inputs, including in the 57 samples from the opening fleet fight and 116 later samples with at least 6,000 draws. Some reads, including those through other memory access functions and the separate audio memory, were outside the trace. This makes those two stages worth investigating. It does not prove they can safely run independently.
 
-The instrumentation itself slowed the game. The 221 fleet frames in R1270 all came from the opening and averaged 23.23 fps. We excluded this diagnostic from the speed comparison. There were no audio gaps or drops in 36 reports entirely within controlled play. The player download is unchanged.
+The instrumentation itself slowed the game. The 221 fleet frames in R1270 all came from the opening and averaged 23.23 fps. We excluded this diagnostic from the speed comparison. There were no audio gaps or drops in 36 reports entirely within controlled play. The installed build is unchanged.
 
 **What improved in the opening Endor battle?** R1264 combines the two changes from R1260 and R1262. The worker completed all 23,477 queued texture copies. The renderer avoided 90.16% of the candidate depth updates because the next command replaced the value before anything used it.
 
@@ -106,7 +116,7 @@ Later fights averaged **25.60 fps**. The game thread alone took 33.75 ms per fra
 
 **Does avoiding redundant depth calculations help?** R1262 tested a separate change. When the next complete draw in the command buffer would replace the depth reference before anything could use it, we skipped that reference and checked that the next draw arrived as expected. Of 26,214,400 candidates through the last report, 23,524,051 qualified. At the report boundary we had checked 23,524,050 replacements, with the last one due on the following command.
 
-In the opening encounter, 193 matched frames per run took 36.95 ms on average in R1250 and 36.27 ms in R1262. Time waiting for the graphics command queue fell from 3.26 to 2.20 ms. All 224 fleet frames in R1262 came from the opening fight. This flight tells us little about later battles. The player download is unchanged.
+In the opening encounter, 193 matched frames per run took 36.95 ms on average in R1250 and 36.27 ms in R1262. Time waiting for the graphics command queue fell from 3.26 to 2.20 ms. All 224 fleet frames in R1262 came from the opening fight. This flight tells us little about later battles. The installed build is unchanged.
 
 **Where does the game wait in Endor?** In R1256 the opening fleet encounter ran at **26.94 fps**. Across 227 frames, the game spent 1.85 ms per frame waiting for drawing to finish and another 1.93 ms waiting at texture copies. The graphics worker used 2.65 ms of CPU time during those waits.
 
@@ -117,7 +127,7 @@ In the opening encounter, 193 matched frames per run took 36.95 ms on average in
 
 R1258 used that first wait to copy memory ranges the previous frame needed. The game compared every byte before it reused a copy. All **175,113** ranges eligible for reuse matched. In the opening fight this covered 250 of 343 KiB per frame on average.
 
-The extra work did not save frame time. We matched the opening against R1250 by draw count in groups of 100. At a common weight of 202 frames, the reference took 36.93 ms and R1258 took 37.01 ms. The later fights had 43 matching frames and took 36.70 and 38.66 ms respectively. R1258 averaged **25.71 fps** over all 167 later fleet frames, with 159 late. The player download is unchanged.
+The extra work did not save frame time. We matched the opening against R1250 by draw count in groups of 100. At a common weight of 202 frames, the reference took 36.93 ms and R1258 took 37.01 ms. The later fights had 43 matching frames and took 36.70 and 38.66 ms respectively. R1258 averaged **25.71 fps** over all 167 later fleet frames, with 159 late. The installed build is unchanged.
 
 **Is Rogue Leader getting closer to a steady 30 fps?** R1254 averaged 27.32 fps in the opening fleet encounter and 25.67 fps across the next 56 fleet frames. Its longest run of on-time fleet frames was seven. All three flights used the same saved graphics programs. No new shader programs compiled during controlled flight.
 
@@ -129,7 +139,7 @@ The extra work did not save frame time. We matched the opening against R1250 by 
 
 R1250 spent 536 fleet frames in later fights. The shorter later encounters in R1252 and R1254 make the overall combat averages hard to compare. We matched the opening by draw count in groups of 100. Against R1250, R1252 took 36.96 versus 36.99 ms at a common weight of 189 frames. R1254 took **36.52 versus 36.98 ms** at a weight of 198 frames.
 
-For R1254, the game thread used 29.55 ms in that opening comparison, almost identical to the reference at 29.54 ms. The wait for the graphics queue fell from 3.28 to 2.79 ms. Later battles gave just 18 matched frames, with R1254 taking 38.52 ms against 37.20 ms in R1250. These results do not establish a repeatable speedup. The player download is unchanged.
+For R1254, the game thread used 29.55 ms in that opening comparison, almost identical to the reference at 29.54 ms. The wait for the graphics queue fell from 3.28 to 2.79 ms. Later battles gave just 18 matched frames, with R1254 taking 38.52 ms against 37.20 ms in R1250. These results do not establish a repeatable speedup. The installed build is unchanged.
 
 **Did preloading more shaders prevent the hitch?** R1250 started with 867 graphics pipelines and 506 saved shader programs, including the one compiled during the 697 ms frame in R1246. The driver compiled no new programs. The longest frame during controlled flight took 76.77 ms. This route did not repeat the exact encounter that stalled in R1246, so we still need a repeat there.
 
@@ -140,7 +150,7 @@ For R1254, the game thread used 29.55 ms in that opening comparison, almost iden
 
 The mix of fights explains much of the difference. The opening fight averaged 27.32 fps in R1248 and 27.11 fps in R1250. R1250 then spent 495 fleet frames in a later encounter at **24.91 fps**. The game thread alone used 37.06 ms per frame there. Of those 495 frames, 484 missed the 33.33 ms deadline.
 
-Matching by draw count in hundreds, R1216 and R1250 took 36.86 and 37.01 ms in the opening fight at a common weight of 196 frames. Later they took 39.17 and 39.00 ms at a weight of 126 frames. Both builds ran the same executable. The larger cache did little for sustained combat speed. The player download is unchanged.
+Matching by draw count in hundreds, R1216 and R1250 took 36.86 and 37.01 ms in the opening fight at a common weight of 196 frames. Later they took 39.17 and 39.00 ms at a weight of 126 frames. Both builds ran the same executable. The larger cache did little for sustained combat speed. The installed build is unchanged.
 
 **What caused the near-freeze during flight?** In R1246, one frame during controlled flight took **697 ms**. Graphics submission occupied 648 ms of that interval. The graphics driver reported one program compilation taking 528 ms in the same submission. The cache gained one new program and retained all 505 previous entries. The frame contained 3,712 draws, below the 8,000-draw fleet threshold. One audio gap appeared in the same five-second report.
 
@@ -151,7 +161,7 @@ Matching by draw count in hundreds, R1216 and R1250 took 36.86 and 37.01 ms in t
 
 R1244 reused 409,578 lists longer than 16 draws. R1246 rejected 486,402 strips by checking all their vertices against a shared boundary. Neither change improved the opening fight in comparisons matched by draw count in hundreds. R1244 took 36.92 ms against 36.87 ms in R1216 at a common weight of 194 frames. R1246 took 36.92 ms against 36.86 ms at a weight of 192.
 
-The second fight lasted 54 fleet frames in R1244 and 116 in R1246. Of those, 54 and 114 ran late. The player download is unchanged.
+The second fight lasted 54 fleet frames in R1244 and 116 in R1246. Of those, 54 and 114 ran late. The installed build is unchanged.
 
 **Why did the longer Endor flight slow down?** R1242 recorded 814 fleet frames. The first 224 averaged 27.01 fps. The last encounter lasted 534 frames and averaged 25.50 fps, with 504 late. The game thread alone averaged 35.30 ms in that fight. One frame took 197.07 ms, including a 38.70 ms wait for the command queue.
 
@@ -160,7 +170,7 @@ The second fight lasted 54 fleet frames in R1244 and 116 in R1246. Of those, 54 
 | R1240 Share commands close to the reader | 33.42 fps | 26.87 fps | 238 of 279 | 57.65 ms | 72.53 ms | 59 | 0 / 0 | 12 / 9 |
 | R1242 Combine adjacent reads and prefetch | 33.49 fps | 25.97 fps | 735 of 814 | 53.20 ms | 197.07 ms | 98 | 0 / 0 | 11 / 0 |
 
-R1240 had only 58 fleet frames after the opening. To compare similar loads, we grouped the opening by draw count in hundreds. R1240 took 37.16 ms against 36.84 ms in R1216 at a common weight of 194 frames. R1242 took 37.07 ms against 36.85 ms at a weight of 190. In later combat, the R1242 result changed from a 0.29 ms gain to a 0.07 ms loss when we widened the draw groups. The download is unchanged.
+R1240 had only 58 fleet frames after the opening. To compare similar loads, we grouped the opening by draw count in hundreds. R1240 took 37.16 ms against 36.84 ms in R1216 at a common weight of 194 frames. R1242 took 37.07 ms against 36.85 ms at a weight of 190. In later combat, the R1242 result changed from a 0.29 ms gain to a 0.07 ms loss when we widened the draw groups. The installed build is unchanged.
 
 **Did avoiding two gigabytes of copies help the fleet fight?** R1236 let the graphics thread read 2,289,018 groups of draw commands directly. Through the last full report it avoided 2,097,531,702 bytes of copying. All 10,981 comparisons passed. During the opening fight, the time recorded in the command queue rose from 3.23 to 5.12 ms in frames matched by draw count. The opening took longer overall.
 
@@ -183,7 +193,7 @@ We grouped draw counts in hundreds and matched each trial separately. In the ope
 
 We matched frames by draw count in groups of 100. In the opening, mean frame time fell from 36.89 ms in R1216 to 36.63 ms in R1234 across a matched weight of 195 frames. Later, R1216 had only four matches. Using R1206 as the older comparison gave 53 matches at 39.58 ms versus 38.00 ms in R1234. The smaller sample and differences in enemy activity make a repeat run important.
 
-The public download is unchanged.
+The installed build is unchanged.
 
 **What changed later in the Endor fight?** R1226 let the graphics worker report completed commands in groups and read ahead inside each published batch. The opening slowed slightly. Later in the fight the game thread used 1.93 ms less CPU time per frame, and frame time fell 0.84 ms. The later fight still averaged 26.76 fps across 651 frames, with 591 over budget.
 
@@ -201,7 +211,7 @@ Each comparison groups frames by draw count in steps of 100. Times are means in 
 
 R1228 recorded timings for every fleet frame, including 84 frames with gaps in the function samples. It failed our coverage check for a full profile. The first graphics wait averaged 2.24 ms across 224 opening frames and 1.98 ms across 164 later frames. The worker used 1.56 and 1.49 ms of CPU time respectively during those waits. Even eliminating that first wait would leave both fights above 33.33 ms per frame.
 
-The slowest 60 consecutive fleet frames in R1228 averaged 25.66 fps, with 59 late frames. The public download is unchanged.
+The slowest 60 consecutive fleet frames in R1228 averaged 25.66 fps, with 59 late frames. The installed build is unchanged.
 
 **Is the opening battle getting faster?** In the same opening fight, R1224 used 1.69 ms less game-thread CPU time per frame than R992. Waiting for the graphics worker and command queue cost 1.43 ms more. The time between frames fell just 0.29 ms, leaving a 3.46 ms gap to the 30 fps budget.
 
@@ -222,7 +232,7 @@ We grouped the opening frames by draw count in steps of 100, with a common weigh
 
 In R1224, 220 of 231 fleet frames came from the opening encounter. The later fight contributed only 11 frames, too few to judge a change there. The slowest 60 consecutive fleet frames averaged 26.31 fps and 46 missed budget. All recorded audio gaps and drops in this run occurred in reports that crossed a control change.
 
-R1218 recorded which memory pages changed during graphics waits. That extra work slowed the game, so we excluded it from the opening comparison. The public download is unchanged.
+R1218 recorded which memory pages changed during graphics waits. That extra work slowed the game, so we excluded it from the opening comparison. The installed build is unchanged.
 
 **How much time did the new code layout save?** In the opening battle, grouping frequently connected functions cut mean frame time from 37.09 to 36.79 ms against R1206. The comparison used 180 matched frames grouped by draw count. The share of late frames fell from 82.5% to 79.3%. The 30 fps budget is 33.33 ms.
 
@@ -233,7 +243,7 @@ R1218 recorded which memory pages changed during graphics waits. That extra work
 
 R1216 averaged 27.11 fps in the opening fight and 25.76 fps in the later fight. Of the 149 later frames, 147 ran late. The game thread alone exceeded budget on 130. The slowest 60 fleet frames averaged 24.63 fps and all ran late.
 
-Only four later frames matched R1206 by draw count, too few to judge the layout change there. An older build, R1184, had 80 matches with R1216. Mean time in that comparison fell from 40.28 to 37.80 ms across several changes. Both new runs used private builds. The download is unchanged.
+Only four later frames matched R1206 by draw count, too few to judge the layout change there. An older build, R1184, had 80 matches with R1216. Mean time in that comparison fell from 40.28 to 37.80 ms across several changes. Both new runs used private builds. The installed build is unchanged.
 
 **Does the higher flight average hold up in the fleet fight?** R1212 averaged 34.35 fps during player control and 27.01 fps once the fleet filled the view. Its slowest 60 fleet frames averaged 25.89 fps. This build changed audio processing. The same replay recorded no audio gaps or drops in 37 reports entirely under player control. The reports spanning transitions contained all 8 gaps and 20 drops.
 
@@ -242,7 +252,7 @@ Only four later frames matched R1206 by draw count, too few to judge the layout 
 | R1210 Track memory reads across graphics waits (diagnostic) | 33.21 fps | 25.93 fps | 558 of 611 | 59.30 ms | 80.37 ms | 71 | 0 / 0 | 9 / 6 |
 | R1212 Group voice updates and process reverb in batches | 34.35 fps | 27.01 fps | 246 of 292 | 60.24 ms | 62.93 ms | 31 | 0 / 0 | 8 / 20 |
 
-The opening fight averaged 26.96 fps in R1212, close to 26.90 fps in R1206. Matching opening frames in groups of 100 draws gave 37.24 ms versus 37.10 ms per frame. A smaller match of 30 later frames favored R1212, 36.32 ms versus 39.15 ms. The opening still needs work, and later flights vary in length. Both tests are private. The download stays the same.
+The opening fight averaged 26.96 fps in R1212, close to 26.90 fps in R1206. Matching opening frames in groups of 100 draws gave 37.24 ms versus 37.10 ms per frame. A smaller match of 30 later frames favored R1212, 36.32 ms versus 39.15 ms. The opening still needs work, and later flights vary in length. Both tests are private. The installed build is unchanged.
 
 **Does preparing four audio voices together help Endor?** R1204 tested that change alone. R1206 combined it with the R1200 change to function tracing. The opening fleet encounter averaged 27.04 fps in R1204 and 26.90 fps in R1206. Later fleet samples averaged 24.82 fps across 110 frames and 25.09 fps across 70 frames respectively. The length and mix of encounters matter when comparing full flights.
 
@@ -280,7 +290,7 @@ Only the first battle qualified in R1192. R1194 had 505 qualifying frames in lat
 
 Matching later battles by segment and groups of 100 draws gave a common weight of 39 frames per run. R1184, R1190 and R1194 used 35.528, 33.637 and 32.772 ms of game-thread CPU time per frame. The corresponding frame times were 39.705, 37.694 and 38.920 ms. The small overlap and different amounts of later combat limit what these tests show about code placement. The public build is unchanged.
 
-**How much does preparing audio ahead of time help Rogue Leader on the RG CubeXX?** R1184 reused decoded audio when the volume or routing changed. It averaged 33.96 fps in controlled flight and 26.29 fps in the Endor fleet fight. Its slowest 60 consecutive fleet frames averaged 24.84 fps and all 60 were late. The download is unchanged.
+**How much does preparing audio ahead of time help Rogue Leader on the RG CubeXX?** R1184 reused decoded audio when the volume or routing changed. It averaged 33.96 fps in controlled flight and 26.29 fps in the Endor fleet fight. Its slowest 60 consecutive fleet frames averaged 24.84 fps and all 60 were late. The installed build is unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -289,7 +299,7 @@ Matching later battles by segment and groups of 100 draws gave a common weight o
 
 Through the last report, R1184 reused decoded samples for 101,172 additional voices. All 2,436 spot checks matched. The opening fleet fight averaged 27.11 fps. In the later fight, all 125 frames ran late and the game thread used more than 33.33 ms of CPU time in 116 of them. The graphics submission thread stayed within budget on all 125. The two runs cover different amounts of later combat, so the fleet averages alone cannot show whether the audio change helped.
 
-**Rogue Leader still falls below 30 fps in the Endor fleet fight on RG CubeXX.** R1182 averaged 33.64 fps across controlled flight and 26.77 fps in the fleet fight. Its slowest 60 consecutive fleet frames averaged 25.96 fps, with 59 late. The download is unchanged.
+**Rogue Leader still falls below 30 fps in the Endor fleet fight on RG CubeXX.** R1182 averaged 33.64 fps across controlled flight and 26.77 fps in the fleet fight. Its slowest 60 consecutive fleet frames averaged 25.96 fps, with 59 late. The installed build is unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -310,7 +320,7 @@ R1180 loaded all 505 programs at startup and traced graphics submissions. No new
 
 In the opening fight, matching 100-draw ranges across six runs gave 190 frames of common weight per run. The same executable averaged 37.30 ms per frame with 504 programs and 37.34 ms with 505. This change did little for sustained combat speed.
 
-**The RG CubeXX still falls below 30 fps in the Endor fleet fight.** R1172 averaged 33.42 fps across controlled flight and 26.64 fps during fleet contact. The slowest 60 consecutive fleet frames averaged 26.29 fps, with 50 late. The download is unchanged.
+**The RG CubeXX still falls below 30 fps in the Endor fleet fight.** R1172 averaged 33.42 fps across controlled flight and 26.64 fps during fleet contact. The slowest 60 consecutive fleet frames averaged 26.29 fps, with 50 late. The installed build is unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -326,7 +336,7 @@ The last R1172 fleet encounter lasted only 29 qualifying frames. Every one misse
 
 **Could part of the audio work run in parallel?** R1174 added expensive checks to 29 modules. We followed only the data touched by the audio processor during 590 sampled callbacks, including 23 in fleet combat. The checks found no conflicting accesses to those addresses through the start of the next callback. They cover a limited set of paths and cannot establish that a timing change would be safe. The trace ran with the usual audio timing. Its slowest 60 fleet frames averaged 21.11 fps and all ran late.
 
-**Can Rogue Leader sustain 30 fps in the Endor fleet fight?** The latest speed trial, R1166, averaged 26.69 fps in the fleet. Its slowest 60 consecutive fleet frames averaged 25.75 fps, with 58 late. The downloads are unchanged.
+**Can Rogue Leader sustain 30 fps in the Endor fleet fight?** The latest speed trial, R1166, averaged 26.69 fps in the fleet. Its slowest 60 consecutive fleet frames averaged 25.75 fps, with 58 late. The installed builds are unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -339,7 +349,7 @@ We matched the opening fights in bands of 100 draws, with a common weight of 182
 
 **Could the entire audio callback run in parallel with the game?** R1168 tracked memory through 29 translated modules. All 605 sampled callbacks, including 26 in fleet combat, shared data with the game code that immediately followed. In the fleet sample, even after setting aside nearby stack space and low memory, the first conflict arrived within 16 tracked accesses every time. We kept the original execution order. This trace adds enough overhead to rule out using its frame rate for speed comparisons.
 
-**Can Rogue Leader hold 30 fps in the Endor fleet fight?** R1164 averaged 33.35 fps across the flight and 26.70 fps in the fleet fight. The slowest 60 consecutive fleet frames averaged 25.96 fps. The player download is unchanged.
+**Can Rogue Leader hold 30 fps in the Endor fleet fight?** R1164 averaged 33.35 fps across the flight and 26.70 fps in the fleet fight. The slowest 60 consecutive fleet frames averaged 25.96 fps. The installed build is unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -361,7 +371,7 @@ The opening accounted for 219 of the 228 fleet frames. The other nine all missed
 
 **How bad were the longest pauses?** Nine frames under player control took more than 80 ms in R1164. All were below the 8,000-draw cutoff for the fleet table. The longest took 206.70 ms, including a graphics submission with 149.96 ms of CPU time. R1162's longest controlled frame took 68.47 ms. The flights followed different paths and used different graphics caches, so these numbers alone do not identify the cause.
 
-**Can Rogue Leader hold 30 fps in the Endor fleet fight?** R1158 averaged 32.77 fps across the flight and 26.17 fps in the fleet fight. The slowest 60 consecutive fleet frames averaged 25.63 fps. The player download is unchanged.
+**Can Rogue Leader hold 30 fps in the Endor fleet fight?** R1158 averaged 32.77 fps across the flight and 26.17 fps in the fleet fight. The slowest 60 consecutive fleet frames averaged 25.63 fps. The installed build is unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -379,7 +389,7 @@ Of 6,347 controlled frames, 6,307 matched a submission trace. No translation app
 
 During player control, 6,476 of 6,515 frames matched a submission trace. None of the 81,162 samples in those submissions showed shader translation. Matching 192 opening fleet frames per run by draw count gave 37.07 ms per frame for R1154 and 37.40 ms for R1158. The larger cache did not improve combat pacing in this comparison. Across 36 audio reports entirely inside player control there were no gaps or drops. The other 15 reports recorded 18 gaps and 13 drops.
 
-**Can Rogue Leader hold 30 fps in the Endor fleet fight?** The R1150 and R1152 diagnostic runs averaged 26.32 and 25.82 fps in combat. Their slowest 60 consecutive fleet frames averaged 25.81 and 25.61 fps. Both caught separate graphics stalls outside the fleet fight. The player download is unchanged.
+**Can Rogue Leader hold 30 fps in the Endor fleet fight?** The R1150 and R1152 diagnostic runs averaged 26.32 and 25.82 fps in combat. Their slowest 60 consecutive fleet frames averaged 25.81 and 25.61 fps. Both caught separate graphics stalls outside the fleet fight. The installed build is unchanged.
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -423,7 +433,7 @@ Matching the opening fight by draw count gave 150 frames per run. The same refer
 
 We matched 134 opening combat frames per run in groups of 25 draws. The two runs of the reference program took 37.18 and 36.15 ms per frame. R1138 took 36.30 ms and R1140 took 36.53 ms, both within that spread. The later encounter contributed 99 frames in R1138 and only 33 in R1140. All 33 in R1140 were late.
 
-Outside the fleet sample, one frame in R1138 took 178.53 ms and one in R1140 took 202.30 ms. Graphics submission used 135.09 and 142.66 ms of CPU time on those frames. The second coincided with a graphics program report that recorded zero compilations. We have yet to isolate the cause. Neither test changes the player download.
+Outside the fleet sample, one frame in R1138 took 178.53 ms and one in R1140 took 202.30 ms. Graphics submission used 135.09 and 142.66 ms of CPU time on those frames. The second coincided with a graphics program report that recorded zero compilations. We have yet to isolate the cause. Neither test changes the installed build.
 
 **Can two audio stages run at the same time in the Endor battle?** We measured how much time that could save on the game thread. In the later fight in R1134, mixing used 3.31 ms per frame and the next stage used 1.32 ms. Even if the two stages could overlap perfectly with zero overhead, the game thread alone would still exceed 33.33 ms on 81 of 89 frames. It exceeded that budget on 88 of those frames with the existing code.
 
@@ -548,7 +558,7 @@ R1096 changed the order of the arithmetic used to predict audio samples. All 3,2
 
 **How did the two builds compare in the same encounter?** Each recording captured 222 frames of the opening fight. R1080 averaged **27.11 fps** and R1082 averaged **26.91 fps**. R1082 used ThinLTO so the compiler could optimize across 17 game modules. Game CPU time averaged 30.88 ms and 30.92 ms per frame respectively. Both builds missed the display deadline much more often than they ran out of CPU time on the game thread.
 
-The slowest 60 consecutive fleet frames averaged 26.17 fps in R1080 with all 60 late. In R1082 they averaged 25.89 fps with 50 late. No later encounter met the fleet criteria in R1082. Both recordings passed the audio checks. The player download is unchanged.
+The slowest 60 consecutive fleet frames averaged 26.17 fps in R1080 with all 60 late. In R1082 they averaged 25.89 fps with 50 late. No later encounter met the fleet criteria in R1082. Both recordings passed the audio checks. The installed build is unchanged.
 
 **Does another geometry buffer help in the Endor fleet fight?** R1074 rotated through three sets of geometry buffers. The opening fight ran at 26.71 fps. In the next fight, the game took more than 33.33 ms of CPU time on 106 of 121 frames. Only one of those 121 frames reached the display on time.
 
@@ -560,7 +570,7 @@ The slowest 60 consecutive fleet frames averaged 26.17 fps in R1080 with all 60 
 
 **How much time does reverb take?** R1076 checked the exponent bits of the audio samples before swapping their byte order. One function lost its compiler training. A group of 512 reverb calls took 26.66 ms of CPU time on average, compared with 23.31 ms in R992. We counted 32 groups in R1076 and 10 in R992, using the scene on screen when each group ended. These times cover many frames.
 
-R1078 kept the training and averaged 23.26 ms across 11 groups, close to the original cost. The slowest 60 consecutive fleet frames averaged **25.88 fps**. All 60 missed the deadline. The recording contains 44 frames of later combat, compared with 502 in R1076. In the opening fight, with 220 or 221 frames in each recording, R1076 averaged 26.98 fps and R1078 averaged 26.78 fps. The shorter recording of later combat makes the full fleet averages difficult to compare. The player download is unchanged.
+R1078 kept the training and averaged 23.26 ms across 11 groups, close to the original cost. The slowest 60 consecutive fleet frames averaged **25.88 fps**. All 60 missed the deadline. The recording contains 44 frames of later combat, compared with 502 in R1076. In the opening fight, with 220 or 221 frames in each recording, R1076 averaged 26.98 fps and R1078 averaged 26.78 fps. The shorter recording of later combat makes the full fleet averages difficult to compare. The installed build is unchanged.
 
 **Did fetching game data earlier help?** R1068 lost compiler training for the 84 changed functions, so it could not isolate the effect of the memory hints. R1070 kept the training for all 29 modules. Its opening encounter ran at 26.93 fps, then all 81 frames in the next encounter missed the deadline. That second encounter averaged 25.28 fps. Neither build passed the audio check.
 
@@ -570,7 +580,7 @@ R1078 kept the training and averaged 23.26 ms across 11 groups, close to the ori
 | R1070 Memory hints, training retained | 32.80 fps | 26.51 fps | 297 of 336 | 56.41 ms | 63.97 ms | 75 | 1 / 0 | 12 / 0 |
 | R1072 Skip unchanged texture rows | 34.40 fps | 26.96 fps | 205 of 249 | 62.17 ms | 63.84 ms | 35 | 0 / 0 | 12 / 0 |
 
-**Can Rogue Leader send less geometry data to the GPU?** R1072 compared every byte before leaving an unchanged run of rows in place. It split 2,040 of the first 18,176 upload requests into two smaller writes, saving 78,902 rows (308 MiB). That includes menus and quieter scenes. The opening fleet encounter ran at 27.03 fps and the second at 26.42 fps. The slowest 60 consecutive fleet frames averaged 26.22 fps, with 50 over budget. This flight had only 29 frames of later fleet combat, so the small improvement in the overall average is inconclusive. The player download is unchanged.
+**Can Rogue Leader send less geometry data to the GPU?** R1072 compared every byte before leaving an unchanged run of rows in place. It split 2,040 of the first 18,176 upload requests into two smaller writes, saving 78,902 rows (308 MiB). That includes menus and quieter scenes. The opening fleet encounter ran at 27.03 fps and the second at 26.42 fps. The slowest 60 consecutive fleet frames averaged 26.22 fps, with 50 over budget. This flight had only 29 frames of later fleet combat, so the small improvement in the overall average is inconclusive. The installed build is unchanged.
 
 #### Earlier Endor measurements
 
@@ -594,7 +604,7 @@ In a separate timing run, R1060, the game thread exceeded 33.33 ms of CPU time i
 | R1056 Convert audio buffer byte order with NEON | 34.81 fps | 26.73 fps | 277 of 325 | 54.42 ms | 63.25 ms | 59 | 2 / 0 |
 | R1058 Inline selected calls in the audio handler | 34.27 fps | 26.65 fps | 279 of 318 | 58.93 ms | 67.37 ms | 56 | 0 / 0 |
 
-The R1056 implementation matched the original on 8,000 reads and 8,000 writes under ARM emulation. R1058 kept interrupt handling synchronous. The compiler discarded some profile counts after the code changed. Neither trial sustained 30 fps in the fleet battle. Both used the usual controls and audio settings. The player download is unchanged.
+The R1056 implementation matched the original on 8,000 reads and 8,000 writes under ARM emulation. R1058 kept interrupt handling synchronous. The compiler discarded some profile counts after the code changed. Neither trial sustained 30 fps in the fleet battle. Both used the usual controls and audio settings. The installed build is unchanged.
 
 #### How much of the Endor frame does audio use?
 
@@ -612,7 +622,7 @@ R1050 recorded 65,344 complete callbacks across the flight. The first 221 fleet 
 
 R1052 traced 64,480 callbacks. Waiting at the first interrupt mask outside the sound handler would leave only 0.035 ms per opening fleet frame because that mask occurs while returning from the interrupt. Using the next call in the monitored code as a stopping point gave 3.87 ms. Some calls in the range copy or transform matrices. The next trace, R1054, found a shared read and a conflicting write in all 4,192 samples, including the 165 samples bracketed by fleet frames. The scheduler read the same location a median of 11 recorded memory operations after the callback returned. The median for a separate write conflict was three operations. Running the whole handler asynchronously would require protecting this shared state. These estimates describe opportunities for parallel execution. We have yet to demonstrate a frame-time saving.
 
-The two timing builds add overhead, and eight functions in R1052 lost their compiler profiles after instrumentation. Fleet encounters varied in length. The public download is unchanged.
+The two timing builds add overhead, and eight functions in R1052 lost their compiler profiles after instrumentation. Fleet encounters varied in length. The installed build is unchanged.
 
 #### How long do Endor frame drops last?
 
@@ -640,7 +650,7 @@ R1046 tested a different idea with the original 804 pipelines. It checked how fa
 
 R1040 was a diagnostic run. Six of 952 sampling windows were incomplete. We kept all 238 timed fleet frames and excluded the six affected frames from the breakdown of CPU work. After accounting for interrupts separately, traversal of the collision tree and the calls it made took an estimated 2.88 ms per frame in the opening fight and 5.85 ms later. The later sample had only 16 complete frames, compared with 216 in the opening.
 
-R1042 reused the length and direction of a segment when the inputs matched within a single group of collision tests. It reused 5,495,025 results through the last count, and all 5,494 spot checks agreed. In its last heavy fight, the game thread alone took over 33.33 ms on 114 of 129 frames. The full flight logged one audio gap and no dropped audio. The other three logged neither. Combat length varies, so the fleet averages alone cannot establish a speedup. These are development results. The download is unchanged.
+R1042 reused the length and direction of a segment when the inputs matched within a single group of collision tests. It reused 5,495,025 results through the last count, and all 5,494 spot checks agreed. In its last heavy fight, the game thread alone took over 33.33 ms on 114 of 129 frames. The full flight logged one audio gap and no dropped audio. The other three logged neither. Combat length varies, so the fleet averages alone cannot establish a speedup. These are development results. The installed build is unchanged.
 
 #### Does preparing 848 graphics pipelines keep Endor at 30 fps?
 
@@ -654,7 +664,7 @@ R1042 reused the length and direction of a segment when the inputs matched withi
 
 R1034 started with 44 additional pipeline records and 42 additional Dawn cache entries from earlier CubeXX runs. The game executable and 496 preloaded graphics programs stayed the same. The longest frame took 172.79 ms, including 129.70 ms of CPU time submitting graphics work. A program load report coincided with that frame. The flight added two more pipeline records and three Dawn entries. We cannot attribute the pause to a particular entry.
 
-The opening encounter accounts for 222 of the 238 fleet frames in R1034. R1032 spent much longer in later combat. Its opening took 38.36 ms per frame, so the mapped uploads did not help there either. R1030 recorded one audio gap. R1032 and R1034 recorded none. All three finished without a dropped audio block. These are private measurements on the original RG CubeXX. The player download is unchanged.
+The opening encounter accounts for 222 of the 238 fleet frames in R1034. R1032 spent much longer in later combat. Its opening took 38.36 ms per frame, so the mapped uploads did not help there either. R1030 recorded one audio gap. R1032 and R1034 recorded none. All three finished without a dropped audio block. These are private measurements on the original RG CubeXX. The installed build is unchanged.
 
 #### Do more cached pipelines prevent pauses at Endor?
 
@@ -665,7 +675,7 @@ The opening encounter accounts for 222 of the 238 fleet frames in R1034. R1032 s
 | R1016 Smaller command loop | 33.80 | 26.25 | 285 of 326 | 59.09 ms | 68.13 ms | 64 | 25.28 fps |
 | R1018 Ten extra pipelines | 33.51 | 26.51 | 426 of 495 | 53.46 ms | 66.45 ms | 75 | 24.49 fps |
 
-The opening fleet fight is the closest comparison. It took 37.46 ms per frame in R1016 and 36.82 ms in R1018. The same executable as R1018 with the earlier cache took 37.02 and 36.71 ms in R992 and R996. We measured different amounts of later combat on each flight. In the final R1018 fleet segment, the game thread alone exceeded 33.33 ms on 212 of 240 frames. The player download stays unchanged.
+The opening fleet fight is the closest comparison. It took 37.46 ms per frame in R1016 and 36.82 ms in R1018. The same executable as R1018 with the earlier cache took 37.02 and 36.71 ms in R992 and R996. We measured different amounts of later combat on each flight. In the final R1018 fleet segment, the game thread alone exceeded 33.33 ms on 212 of 240 frames. The installed build stays unchanged.
 
 #### Does caching vertex array limits speed up Endor?
 
@@ -676,7 +686,7 @@ The opening fleet fight is the closest comparison. It took 37.46 ms per frame in
 | Opening | 221 | 26.98 | 176 |
 | Later in the flight | 127 | 26.36 | 113 |
 
-The renderer reused the array bounds for immutable draw commands when the vertex layout matched. The last report counted 15,352,340 hits in 19,267,584 lookups. All 121,972 sampled checks agreed. The opening still took 37.07 ms per frame, compared with 37.02 and 36.71 ms for R992 and R996. Those runs reached only zero and ten later fleet frames, respectively, so the opening gives the closest comparison. We saw no speedup and left the player download unchanged.
+The renderer reused the array bounds for immutable draw commands when the vertex layout matched. The last report counted 15,352,340 hits in 19,267,584 lookups. All 121,972 sampled checks agreed. The opening still took 37.07 ms per frame, compared with 37.02 and 36.71 ms for R992 and R996. Those runs reached only zero and ten later fleet frames, respectively, so the opening gives the closest comparison. We saw no speedup and left the installed build unchanged.
 
 #### How consistent is the opening Endor fleet fight?
 
@@ -731,7 +741,7 @@ The game still had to preserve the memory behind those commands. In the opening 
 
 R972 let the graphics queue collect up to 32 draws when the previous batch was still outstanding. The first fleet encounter ran at **26.46 fps**. The two later groups ran at 25.46 and 23.70 fps. The amount of later combat varies across runs, so the opening encounter gives a more consistent comparison.
 
-**Did a faster memory copy help?** R976 used streaming stores when copying graphics data for the next frame. Its **27.10 fps** in the opening battle fell between the two control runs. All three copied about 344 KiB per fleet frame. The copy took 0.89 ms in R976, compared with 0.88 and 0.96 ms in the controls. All 1,278 sampled comparisons through the last report matched. Only the opening battle had enough draws to qualify in any of those three runs. None of these changes are in the download.
+**Did a faster memory copy help?** R976 used streaming stores when copying graphics data for the next frame. Its **27.10 fps** in the opening battle fell between the two control runs. All three copied about 344 KiB per fleet frame. The copy took 0.89 ms in R976, compared with 0.88 and 0.96 ms in the controls. All 1,278 sampled comparisons through the last report matched. Only the opening battle had enough draws to qualify in any of those three runs. None of these changes are in the installed build.
 
 #### Did moving the Endor graphics worker to another core help?
 
@@ -741,7 +751,7 @@ The opening fight spent 3.63 ms per frame waiting for the graphics worker, up fr
 
 R968 changed how the mixer applies volume to each audio channel. The ARM checks matched the earlier mixer for all 65,536 gain settings at 16 sample values, 3.2 million changing samples and 2,048 complete lists of sound commands. The first fight averaged 27.04 fps and the next averaged 25.79. In the slowest 60 frames the game thread used 29.98 ms of CPU time per frame and waited 5.93 ms for the graphics worker. Of those 60 frames, 45 missed the deadline.
 
-Neither change is in the player download.
+Neither change is in the installed build.
 
 #### Does CPU scheduling explain the Endor stalls?
 
@@ -846,7 +856,7 @@ All three flights reached the fleet threshold only in the opening battle. Compar
 
 The opening fight averaged 26.62 fps in R958. We compared that fight with two flights using the original filter in 33 shared draw count groups. Applying the same weights gave 37.20 ms per frame in R958 versus 36.53 and 36.98 ms in R932 and R934. All 22 later fleet frames in R958 missed the deadline. We kept the original filter.
 
-These are private development tests. The player download is unchanged.
+These are private development tests. The installed build is unchanged.
 
 ### Why does Rogue Leader slow down later in the Endor fleet battle?
 
@@ -1166,7 +1176,7 @@ The flight columns count only intervals with player control. During a scene tran
 
 ### Do smaller game binaries improve the Endor fleet battle?
 
-No. Both compiler changes reduced the size of the game code in the 13 profiled modules, but the main thread took longer in combat. We kept the existing player download.
+No. Both compiler changes reduced the size of the game code in the 13 profiled modules, but the main thread took longer in combat. We kept the existing installed build.
 
 | Test | Fleet fps | Late fleet frames | Slowest 60, mean interval | Main CPU time per frame in those 60 | Late in those 60 | Flight frames over 80 ms | Sound gaps / drops |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1181,7 +1191,7 @@ We also compared 13 common groups of 100 draws, weighting each by its smallest f
 
 ### Does a third graphics buffer reduce stutter in Rogue Leader on the RG CubeXX?
 
-The flights with a third uniform buffer had fewer frames over 80 ms. The fleet battle still ran below 30 fps, and the longest pause in each of those two flights exceeded 190 ms. The player download is unchanged.
+The flights with a third uniform buffer had fewer frames over 80 ms. The fleet battle still ran below 30 fps, and the longest pause in each of those two flights exceeded 190 ms. The installed build is unchanged.
 
 | Test | Flight frames over 80 ms | Longest flight frame | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Sound gaps / drops |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1198,7 +1208,7 @@ R848 also copied about 805 KiB per fleet frame on the game thread, compared with
 
 ### Did multithreading help Rogue Leader audio on the RG CubeXX?
 
-With a worker preparing reverb, the game thread spent about 46 ms per 512 calls, up from about 25 ms. With the simpler loop on the game thread, reverb CPU time was 3.5% lower than the average of two control flights. Both experimental builds ran the fleet battle more slowly than either control. The player download is unchanged.
+With a worker preparing reverb, the game thread spent about 46 ms per 512 calls, up from about 25 ms. With the simpler loop on the game thread, reverb CPU time was 3.5% lower than the average of two control flights. Both experimental builds ran the fleet battle more slowly than either control. The installed build is unchanged.
 
 | CubeXX test | CPU time per 512 reverb calls | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in those 60 | Longest fleet frame |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1234,7 +1244,7 @@ In the first diagnostic, R834 matched 1,792 of 5,376 channel blocks. The filter 
 
 ### Can the RG CubeXX keep 30 fps in the Endor fleet fight?
 
-R826 averaged 31.93 fps across the flight and 27.44 fps in the fleet battle. The slowest 60 consecutive fleet frames averaged 38.30 ms. Only one of those frames met the 33.33 ms target. The player download is unchanged.
+R826 averaged 31.93 fps across the flight and 27.44 fps in the fleet battle. The slowest 60 consecutive fleet frames averaged 38.30 ms. Only one of those frames met the 33.33 ms target. The installed build is unchanged.
 
 | CubeXX test | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in that stretch | Graphics data copied per fleet frame | Mean copy time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1249,7 +1259,7 @@ The flights used the same controls. Fleet frames had at least 8,000 draw command
 
 ### Does faster audio mixing keep the Endor fleet battle above 30 fps?
 
-R810 prepared stereo voices on another core. The main thread spent 253 microseconds per mix call, down from 323 and 306 in the two control flights. The fleet battle still averaged 25.76 fps, and all 60 frames in its slowest stretch missed the 33.33 ms deadline. These tests leave the player download unchanged.
+R810 prepared stereo voices on another core. The main thread spent 253 microseconds per mix call, down from 323 and 306 in the two control flights. The fleet battle still averaged 25.76 fps, and all 60 frames in its slowest stretch missed the 33.33 ms deadline. These tests leave the installed build unchanged.
 
 | CubeXX test | Flight fps | Fleet fps | Late fleet frames | Slowest 60 fleet frames, mean interval | Late in that stretch | Graphics data copied per fleet frame | Mean copy time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1279,7 +1289,7 @@ R698 added a third buffer for per-frame shader values. R812 also skipped unchang
 
 In a separate run with two buffers and OpenGL timing enabled, R808, all 106 controlled frames over 80 ms included a buffer upload of at least 50 ms. None of its 293 fleet frames included a buffer upload that took 5 ms or more. This points to different causes for the long flight stutters and the sustained combat slowdown. R808 includes tracing overhead and is excluded from the table.
 
-The flights used the same controls. R692 and R696 used the same executable. Fleet frames contain at least 8,000 draw commands. The slowest stretch covers 60 consecutive fleet frames. The length and complexity of combat varied. These are development tests. The player download is unchanged.
+The flights used the same controls. R692 and R696 used the same executable. Fleet frames contain at least 8,000 draw commands. The slowest stretch covers 60 consecutive fleet frames. The length and complexity of combat varied. These are development tests. The installed build is unchanged.
 
 ### Does moving sound work to another core help Rogue Leader in the Endor battle?
 
@@ -1297,7 +1307,7 @@ R806 decoded sound samples in advance on another core. It reused 2,836,739 of 3,
 
 A separate timing run, R802, measured the sound callback on 666 of 667 fleet frames with usable timing records. It averaged 8.24 ms of main-thread CPU time per frame, including 2.54 ms for mixing and 1.30 ms for reverb. The callback also does other work. These timings include measurement overhead.
 
-Every flight used the same controls. The reference runs used the same executable. Fleet frames have at least 8,000 draw commands. A late frame takes longer than 1/30 second. The slowest stretch covers 60 consecutive fleet frames. The exact workload varies between runs. The player download is unchanged.
+Every flight used the same controls. The reference runs used the same executable. Fleet frames have at least 8,000 draw commands. A late frame takes longer than 1/30 second. The slowest stretch covers 60 consecutive fleet frames. The exact workload varies between runs. The installed build is unchanged.
 
 ### Did copying less graphics data keep Rogue Leader at 30 fps in the Endor fleet battle?
 
@@ -1314,7 +1324,7 @@ R798 copied about 80% less graphics data per fleet frame than R794 on the RG Cub
 
 These runs used the same flight script. The reference and its repeat used the same executable. Fleet frames have at least 8,000 draw commands. Each slowest stretch covers 60 consecutive fleet frames. The copy measurements cover graphics memory snapshots. Copy time is already part of the frame interval.
 
-The number and complexity of battle frames varied between runs. The smaller copies saved time in that operation, but the measurements do not establish a gain in overall frame rate. The player download is unchanged.
+The number and complexity of battle frames varied between runs. The smaller copies saved time in that operation, but the measurements do not establish a gain in overall frame rate. The installed build is unchanged.
 
 ### How close is Rogue Leader to a steady 30 fps during the Endor fleet fight?
 
@@ -1330,7 +1340,7 @@ R788 averaged 31.67 fps over the flight on an RG CubeXX. During the fleet fight,
 
 Fleet frames have at least 8,000 draw commands. Each slowest stretch covers 60 consecutive fleet frames. Graphics wait is already included in the frame time. The two reference runs used the same executable. Workloads varied across runs, so these results cannot rank small differences between builds.
 
-R782 tested narrower indices where possible. R784 combined shared audio mixing and graphics memory reuse. R788 gave the graphics worker a dedicated wake signal. None held 30 fps through the battle. The player download is unchanged.
+R782 tested narrower indices where possible. R784 combined shared audio mixing and graphics memory reuse. R788 gave the graphics worker a dedicated wake signal. None held 30 fps through the battle. The installed build is unchanged.
 
 ### Did moving audio mixing to a second core help Rogue Leader at Endor?
 
@@ -1346,7 +1356,7 @@ The RG CubeXX spent less main-thread time mixing audio, but the fleet fight stil
 
 Audio times cover complete groups of 512 calls during controlled flight. The other columns cover the fleet fight at 8,000 or more draw commands per frame. Waits are part of each frame, and the last column uses consecutive frames. R780 missed 56 deadlines in its slowest 60 frames. Its graphics snapshots exceeded 512 KiB on all 227 fleet frames. R778 gave the memory reuse scan two extra passes, but none of its 297 fleet frames reached that copy volume. The runs had different workloads, so these numbers do not isolate the effect of sharing audio work.
 
-These are development builds. The player download is unchanged.
+These are development builds. The installed build is unchanged.
 
 ### How much memory does Rogue Leader copy during the Endor fleet battle?
 
@@ -1362,7 +1372,7 @@ Flight averages ranged from 126 to 807 KiB per fleet frame on the RG CubeXX. R77
 
 These counts cover graphics snapshots in player-controlled frames with at least 8,000 draw commands. R696 and R758 ran the same executable. We compared 13 shared groups of 100 draws, weighting each group by its smallest frame count across flights. At comparable loads the two reference flights took 36.79 and 36.46 ms per frame. R768 took 37.12 ms after the compiler used fleet measurements from 16 more game modules. R770 took 37.57 ms.
 
-The page scan stopped as soon as copying fell below its starting threshold. The next test gives each successful batch two more chances to find reusable pages even after the copy volume falls. Camera movement, enemy activity and memory use vary between flights, so these comparisons cannot isolate the cost of any one change. The player download is unchanged.
+The page scan stopped as soon as copying fell below its starting threshold. The next test gives each successful batch two more chances to find reusable pages even after the copy volume falls. Camera movement, enemy activity and memory use vary between flights, so these comparisons cannot isolate the cost of any one change. The installed build is unchanged.
 
 ### How long do frame drops last in the Endor fleet battle?
 
@@ -1379,7 +1389,7 @@ On the RG CubeXX the slowdown can last for every frame in a two-second stretch. 
 
 Each fleet frame started with at least 8,000 draw commands. The 60-frame windows exclude gaps and never join separate parts of a flight. R746 and R758 used the same executable. At comparable draw counts they averaged 37.64 and 36.32 ms per frame. We used 13 shared groups of 100 draws, weighted by the smallest sample in each group across the six flights (total weight 189). Enemy activity and camera position still vary.
 
-Batching audio gain reduced the average CPU cost per mixer call from 305.86 to 273.82 microseconds. The fleet still ran below 30 fps. These measurements cover development builds. The player download is unchanged.
+Batching audio gain reduced the average CPU cost per mixer call from 305.86 to 273.82 microseconds. The fleet still ran below 30 fps. These measurements cover development builds. The installed build is unchanged.
 
 ### Does batching audio help Rogue Leader hold 30 fps on Endor?
 
@@ -1522,7 +1532,7 @@ The worst pauses occurred elsewhere during play. One frame took 229.55 ms on the
 
 Each build flew once with the same startup caches. Fleet counts include all controlled frames with at least 8,000 game draws. The three matched columns use the 13 groups of 100 draws shared by these four runs, weighted by the smallest count per group (total weight 199). That selection changes with the builds under comparison. The final two columns cover every controlled section of each flight.
 
-R672 measured direct memory access in the outer model routine for 238 complete fleet frames. In 92.91% of neighboring call pairs, both calls wrote to some of the same bytes. In 1.18% of pairs, the second call read an address written by the first without first overwriting that byte. The trace excluded direct stack operations and nested functions. It cannot establish which calls are safe to run in parallel. The game still runs those calls in order. The player download is unchanged.
+R672 measured direct memory access in the outer model routine for 238 complete fleet frames. In 92.91% of neighboring call pairs, both calls wrote to some of the same bytes. In 1.18% of pairs, the second call read an address written by the first without first overwriting that byte. The trace excluded direct stack operations and nested functions. It cannot establish which calls are safe to run in parallel. The game still runs those calls in order. The installed build is unchanged.
 
 ### Has Rogue Leader improved in the Endor fleet fight on RG CubeXX?
 
@@ -1540,7 +1550,7 @@ Each row covers one flight with the same startup caches. Fleet figures include f
 
 R614 lets the game process part of the next frame while graphics work finishes. It also shares more unchanged command lists. Time waiting on the graphics command queue fell by 5.42 ms in the matched comparison. Other changes landed between these builds, so these runs cannot isolate the contribution of each one.
 
-R664 had the shortest queue wait and the slowest matched frames of the four newer builds. R666 had the highest five-second minimum. None of these tests sustained 30 fps in combat. The player download is unchanged.
+R664 had the shortest queue wait and the slowest matched frames of the four newer builds. R666 had the highest five-second minimum. None of these tests sustained 30 fps in combat. The installed build is unchanged.
 
 ### How close is Rogue Leader to 30 fps in Endor fleet combat?
 
@@ -1554,7 +1564,7 @@ R664 had the shortest queue wait and the slowest matched frames of the four newe
 
 R614 and R658 ran the same executable. With 833 preloaded pipelines the longest frame fell to 109.05 ms, but the 99th percentile rose from 56.00 to 91.38 ms. R660 kept the 804-pipeline cache and used a mix of flight workloads to guide compiler optimization of 13 game modules. Its 99th percentile was 57.94 ms. Timing and audio columns on the right cover the whole controlled flight.
 
-To compare similar workloads, we grouped heavy frames into 13 common bands of 100 draws. The matched means weight each band by the smallest frame count in that band across the three flights, for a total weight of 198. Only 0.13 ms separated the three means. None sustained 30 fps, and the player download is unchanged.
+To compare similar workloads, we grouped heavy frames into 13 common bands of 100 draws. The matched means weight each band by the smallest frame count in that band across the three flights, for a total weight of 198. Only 0.13 ms separated the three means. None sustained 30 fps, and the installed build is unchanged.
 
 ### Did loading 21 more graphics pipelines prevent pauses in Endor?
 
@@ -1569,7 +1579,7 @@ To compare similar workloads, we grouped heavy frames into 13 common bands of 10
 
 In R630, two frames lasting 163.08 and 162.19 ms overlapped graphics cache misses for 118.09 and 125.99 ms. With the larger cache in R632, two other frames lasted 171.25 and 174.72 ms. They overlapped misses for 116.72 and 121.68 ms. All four frames had fewer than 8,000 draws. These measurements show when the work happened. They cannot tell us how long it blocked the game.
 
-R618 and R636 used three buffers for shader parameters. Their longest controlled frame fell from 185.87 ms to 63.71 ms with the larger cache, but 309 of 347 fleet frames still ran late. Each row is one controlled flight. The late counts cover fleet frames with at least 8,000 draws and a 33.33 ms budget. The matched means use 13 common bands of 100 draws weighted by the smallest frame count in each band, with total weight 205. Flight timing and audio columns cover all controlled play. The player download is unchanged.
+R618 and R636 used three buffers for shader parameters. Their longest controlled frame fell from 185.87 ms to 63.71 ms with the larger cache, but 309 of 347 fleet frames still ran late. Each row is one controlled flight. The late counts cover fleet frames with at least 8,000 draws and a 33.33 ms budget. The matched means use 13 common bands of 100 draws weighted by the smallest frame count in each band, with total weight 205. Flight timing and audio columns cover all controlled play. The installed build is unchanged.
 
 ### Can Rogue Leader queue texture copies and keep 30 fps in Endor?
 
@@ -1584,11 +1594,11 @@ R618 and R636 used three buffers for shader parameters. Their longest controlled
 
 The worker consumed all 13,842 queued copies counted in R644 and 13,671 in R650 through the last recorded sample of each run. The KiB column measures memory copied to keep game data stable while the worker is reading it.
 
-Fleet frames have at least 8,000 draws. For the matched mean, we grouped them into bands of 100 draws and weighted each of the 12 shared bands by its smallest count across runs. The combined weight was 206. The lowest five seconds, longest frame and audio counts cover the whole controlled flight. Each build had one run, with differences in the flight path and workload. The player download is unchanged.
+Fleet frames have at least 8,000 draws. For the matched mean, we grouped them into bands of 100 draws and weighted each of the 12 shared bands by its smallest count across runs. The combined weight was 206. The lowest five seconds, longest frame and audio counts cover the whole controlled flight. Each build had one run, with differences in the flight path and workload. The installed build is unchanged.
 
 ### Did direct memory reads improve Rogue Leader in the Endor fleet fight?
 
-**The reference build remained fastest in the fleet fight at 27.17 fps.** A diagnostic counted an average of 45,863 virtual memory reads per frame across 280 fleet frames on the RG CubeXX. Both subsequent tests let the CPU read those pages directly. The game kept its normal write checks. Neither test met the 33.33 ms frame budget consistently, so the player download is unchanged.
+**The reference build remained fastest in the fleet fight at 27.17 fps.** A diagnostic counted an average of 45,863 virtual memory reads per frame across 280 fleet frames on the RG CubeXX. Both subsequent tests let the CPU read those pages directly. The game kept its normal write checks. Neither test met the 33.33 ms frame budget consistently, so the installed build is unchanged.
 
 | Change from the reference | Fleet fps | Late fleet frames | Flight fps | Lowest 5 s | Flight p99 | Peak frame | Audio gaps / drops |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1645,7 +1655,7 @@ The two and four buffer runs are the same measurements reported below. Each conf
 
 ### What improved Rogue Leader frame pacing in the Battle of Endor?
 
-**The best run averaged 26.89 fps in the fleet fight on the RG CubeXX.** It averaged 32.42 fps over the controlled flight. Even in that run, 189 of 227 fleet frames took longer than 33.33 ms. The player download is unchanged.
+**The best run averaged 26.89 fps in the fleet fight on the RG CubeXX.** It averaged 32.42 fps over the controlled flight. Even in that run, 189 of 227 fleet frames took longer than 33.33 ms. The installed build is unchanged.
 
 The renderer now records which geometry arrays are active at the start of a frame and when a binding changes. It can use this information when the game moves on to the next frame. The two timed upload tests used this same change. They kept two sets of geometry and index data while rotating through four or two buffers for shader settings.
 
@@ -1662,7 +1672,7 @@ With two buffers, 36 of the 38 graphics submissions over 60 ms contained a slow 
 
 ### Can Rogue Leader keep 30 fps in the Endor fleet battle?
 
-**The fastest of four RG CubeXX tests averaged 25.75 fps in the fleet battle.** Its full flight averaged 32.41 fps, but 220 of 240 fleet frames took longer than 33.33 ms. The player download is unchanged.
+**The fastest of four RG CubeXX tests averaged 25.75 fps in the fleet battle.** Its full flight averaged 32.41 fps, but 220 of 240 fleet frames took longer than 33.33 ms. The installed build is unchanged.
 
 The game can start preparing the next frame while the graphics workers finish the previous one. To keep both frames consistent, the first test copied the data the workers might still read. The second reused protected memory when the underlying bytes had stayed unchanged. The third test added paired transforms and reused command lengths. The fourth also passed protected command lists by reference.
 
@@ -1681,7 +1691,7 @@ At comparable loads, the first and last tests averaged 41.01 and 38.57 ms per fr
 
 ### Does reusing command lengths help Rogue Leader on the RG CubeXX?
 
-**The Endor fleet battle averaged 24.36 fps with command length reuse, up from 23.69 fps with the same renderer scanning every list.** Only 4 of 221 fleet frames met the 33.33 ms deadline. The 32.34 fps whole-flight average includes lighter scenes. The player download is unchanged.
+**The Endor fleet battle averaged 24.36 fps with command length reuse, up from 23.69 fps with the same renderer scanning every list.** Only 4 of 221 fleet frames met the 33.33 ms deadline. The 32.34 fps whole-flight average includes lighter scenes. The installed build is unchanged.
 
 The **command_lengths** build starts with **paired_references** and reuses the length of a complete graphics command list when its bytes are protected, the input configuration matches and there are no side effects to replay in the scanner. The renderer still receives the commands in order. Through the last report, including loading, 285,245 of 655,360 lists used this path. The scanner repeated 4,762 of those checks independently.
 
@@ -1724,7 +1734,7 @@ The same controller routine flew all three tests at 416 × 312 with audio enable
 
 Both versions retain the requested vertex range and its 16-byte read allowance within mapped memory. Smaller allocations can require a second transfer as later draws reference more vertices. The first variant averaged 72 such extensions per fleet frame. The broader variant averaged 705. The byte counters compare each individual request with its original rounding, so they do not measure total traffic across builds.
 
-At similar draw counts, the broad change reduced time waiting for graphics commands from 6.92 to 5.65 ms. Game CPU time and waiting for the GX worker both increased. Mean frame time rose from 42.37 to 44.27 ms. The narrow change was within 0.1 ms of the control. These are single flights. The player download is unchanged.
+At similar draw counts, the broad change reduced time waiting for graphics commands from 6.92 to 5.65 ms. Game CPU time and waiting for the GX worker both increased. Mean frame time rose from 42.37 to 44.27 ms. The narrow change was within 0.1 ms of the control. These are single flights. The installed build is unchanged.
 
 | Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1760,7 +1770,7 @@ All three runs used the same 416 × 312 scene, audio, controller inputs and prep
 - **paired_transforms** uses ARM NEON for two frequent point and matrix calculations. The original routines handle unsupported inputs and check a sample of the new results.
 - **paired_references** adds references to a private copy of protected command data. The game still copies other commands and preserves their order. Across loading and flight, 285,219 references avoided 2,317,803,488 bytes of copying through the last report.
 
-At comparable fleet loads, game thread CPU time fell from 33.24 to 31.17 ms in the combined test. Waiting for the GX worker rose from 1.43 to 2.68 ms. Mean frame time changed by only 0.27 ms. One flight per build leaves that difference within plausible run variation. We have kept the player download unchanged.
+At comparable fleet loads, game thread CPU time fell from 33.24 to 31.17 ms in the combined test. Waiting for the GX worker rose from 1.43 to 2.68 ms. Mean frame time changed by only 0.27 ms. One flight per build leaves that difference within plausible run variation. We have kept the installed build unchanged.
 
 | Trial | Mean fps | Low 5 s | Late / total | Fleet late / total | Interval ms | Game CPU ms | FIFO wait ms | Submit ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
