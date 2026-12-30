@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.56 fps while moving** in A1568, a repeat of the A1492 build. Of 3,431 frames, 1,973 ran late. The slowest 60 consecutive firing frames averaged **22.52 fps**, all late, with no screenshots in that stretch. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.04 fps while moving** in A1572. Of 4,087 frames, 1,836 ran late. The slowest 60 consecutive firing frames averaged **24.21 fps**, all late. Excluding screen captures, the slowest 60 averaged **24.70 fps**, also all late. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Is Rogue Leader getting closer to a steady 30 fps?** R1254 averaged 27.32 fps in the opening fleet encounter and 25.67 fps across the next 56 fleet frames. Its longest run of on-time fleet frames was seven. All three flights used the same saved graphics programs. No new shader programs compiled during controlled flight.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1250 Reference | 33.39 fps | 25.59 fps | 702 of 755 | 53.79 ms | 74.50 ms | 173 | 0 / 0 | 11 / 9 |
+| R1252 Check a shorter geometry calculation | 32.69 fps | 26.73 fps | 226 of 267 | 54.93 ms | 68.84 ms | 21 | 0 / 0 | 10 / 2 |
+| R1254 Reuse the stack address for nearby reads and writes | 33.64 fps | 26.97 fps | 225 of 276 | 58.85 ms | 59.96 ms | 60 | 0 / 0 | 14 / 10 |
+
+R1250 spent 536 fleet frames in later fights. The shorter later encounters in R1252 and R1254 make the overall combat averages hard to compare. We matched the opening by draw count in groups of 100. Against R1250, R1252 took 36.96 versus 36.99 ms at a common weight of 189 frames. R1254 took **36.52 versus 36.98 ms** at a weight of 198 frames.
+
+For R1254, the game thread used 29.55 ms in that opening comparison, almost identical to the reference at 29.54 ms. The wait for the graphics queue fell from 3.28 to 2.79 ms. Later battles gave just 18 matched frames, with R1254 taking 38.52 ms against 37.20 ms in R1250. These results do not establish a repeatable speedup. The player download is unchanged.
 
 **Did preloading more shaders prevent the hitch?** R1250 started with 867 graphics pipelines and 506 saved shader programs, including the one compiled during the 697 ms frame in R1246. The driver compiled no new programs. The longest frame during controlled flight took 76.77 ms. This route did not repeat the exact encounter that stalled in R1246, so we still need a repeat there.
 
