@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.41 fps while moving** in A1594. Of 3,824 frames, 1,890 ran late. The slowest 60 consecutive firing frames averaged **22.61 fps**. All 60 missed the deadline, with no screen captures in that stretch. This was a private test.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.76 fps while moving** in A1598. Of 3,514 frames, 1,571 ran late. The slowest 60 moving frames averaged **23.69 fps** and the slowest 60 firing frames averaged **25.84 fps**. Neither stretch included screen captures. This private test measured rendering time.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did fetching graphics data earlier help Endor?** R1280 randomly enabled memory hints while the game waited for the graphics worker. Hints used the previous frame's copy ranges. The game still copied current data after the worker finished. We excluded 15 frames where hints crossed a reporting boundary. None were fleet frames.
+
+In 225 opening fleet frames, 108 had hints enabled. Matching by draw count and bytes copied gave 91 frames of common weight per group. The copy averaged 0.88 ms without hints and 0.85 ms with them. Frame time went from 36.25 to 35.86 ms, but the share of late frames went from 72.4% to 74.6%. Across separate runs matched by draw count, R1264, R1268 and R1280 took 35.51, 35.68 and 35.94 ms. The hints did not consistently improve pacing.
+
+The opening fight averaged **27.77 fps**. The slowest continuous 30 frames averaged **25.08 fps**. All 36 audio reports entirely under player control were clear. We recorded nine gaps and ten drops in reports that crossed a control boundary and one gap and ten drops outside controlled play.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1280 Fetch recent graphics data during the wait | 34.87 fps | 27.73 fps | 170 of 231 | 54.87 ms | 58.20 ms | 34 | 0 / 0 | 10 / 20 |
+
+**Could the sound worker finish a mix later?** R1278 watched for reads or writes to the output buffers between the end of a mix and the start of the next one. In 1,331 sampled intervals during controlled play, including 100 in fleet combat, we observed no early access. This covers the instrumented game functions and mapped memory. Hardware and other code can still use those buffers. The test kept audio delivery in its original order.
 
 **Did checking groups of draws speed up Endor?** R1276 checked whether a whole group of prepared draws could use the current vertex arrays. If the bounds did not fit, the game checked the draws individually. The group check covered 12,719,881 draws, about 80% of the draws on this path. All 12,944 comparisons with individual checks agreed.
 
