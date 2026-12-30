@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.53 fps while moving** in the A1622 resolution test. At 320 x 240, 1,096 of 3,053 moving frames ran late. The slowest 60 consecutive firing frames averaged **24.52 fps** with 55 late. The regular 480 x 360 setting remains in place.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.86 fps while moving** in A1626, a repeat at 480 x 360. The slowest 60 firing frames outside captures averaged **22.84 fps**. All 60 ran late. A lower resolution saved about 1.3 ms per frame in a closely matched sample.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,21 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**How much does resolution affect the Endor fleet?** In R1308 we kept the R1264 executable and switched the internal image from 416 x 312 to 320 x 240. Across three encounters the fleet averaged 28.19 fps. The opening averaged 28.73 fps, followed by 26.73 and 24.63 fps in the smaller samples of 46 and 11 frames. One opening frame took 86.00 ms. The 36 uninterrupted audio reports during control were clear. Reports spanning a change of control recorded eight gaps.
+
+Grouping the opening frames by hundreds of draws gave a common weight of 188. The two runs at 416 x 312 took 35.36 and 36.00 ms per frame. The smaller image took 34.56 ms. In later encounters the advantage disappeared. Matching later frames with at least 6,000 draws gave a common weight of 229 for R1302 and R1308. Those times were 33.93 and 35.71 ms respectively. We kept 416 x 312 for regular play.
+
+**Does removing a little more detail help at Endor?** We raised the cutoff from 8 to 11 pixels only for indexed triangle strips with a fixed matrix, more than four vertices and facing checks enabled. The change excluded orthographic draws, full-screen passes and quads. At the last sample, 73,861 of 106,496 checks qualified. Of the full sample, 3,042 additional groups would be omitted, or 2.86%.
+
+Only the first encounter in R1306 reached 8,000 draws per frame. Its 219 fleet frames averaged 27.83 fps. Matching the opening by hundreds of draws gave a common weight of 189. R1264 took 35.39 ms per frame, R1302 took 36.01 and R1306 took 35.71. The additional cut showed no clear benefit.
+
+The slowest frame under control took 112.21 ms outside the fleet sample. All 35 audio reports during uninterrupted control were clear. Reports spanning a transition recorded ten gaps and two drops. Two more gaps occurred outside player control.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1306 Raise the cutoff for small indexed strips | 34.52 fps | 27.83 fps | 176 of 219 | 49.95 ms | 55.54 ms | 39 | 0 / 0 | 12 / 2 |
+| R1308 Run R1264 at 320 x 240 | 34.57 fps | 28.19 fps | 184 of 277 | 50.81 ms | 86.00 ms | 26 | 0 / 0 | 8 / 0 |
 
 **Can the renderer wait to check which way triangles face?** R1304 delayed the check while a strip of triangles fit below the existing detail threshold. If the strip grew larger and still needed the check, the renderer started over. Of the first 23,592,960 strips, 33.01% avoided the check and 11.53% needed that second walk.
 
