@@ -30,12 +30,14 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <condition_variable>
 #include <csignal>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <map>
 #include <cstring>
 #include <functional>
@@ -629,6 +631,8 @@ bool translated_program(SDL_Window* window, const GameInfo& game, const std::str
         error = std::string("this disc is not the one the port is made for, ") + game.disc_name;
         return false;
     }
+    DolPatch dol_patch;
+    if (game.patch_dol) game.patch_dol(dol, &dol_patch);
     std::vector<std::uint8_t> module_key = gcr::module_key(module_files);
     auto key = module_key;
     if (!gcbe::append_file_key(game.config ? game.config : "", key, error) ||
@@ -649,6 +653,11 @@ bool translated_program(SDL_Window* window, const GameInfo& game, const std::str
         }
         request.dol_bytes = std::move(dol);
         request.module_key = std::move(module_key);
+        for (const auto& stub : dol_patch.stubs) {
+            request.extra_functions.push_back({stub.address, stub.size, stub.hle ? stub.hle : ""});
+            if (stub.hle) request.hle[stub.address] = stub.hle;
+        }
+        request.exact_containing = dol_patch.exact_containing;
         if (game.symbols) request.symbols = game.symbols;
         if (game.config) request.config = game.config;
         std::atomic<std::size_t> done{0}, total{1};
@@ -684,16 +693,88 @@ bool translated_program(SDL_Window* window, const GameInfo& game, const std::str
     program = {gcbe_functions(loaded), gcbe_function_count(loaded), gcbe_dol_hash(loaded)};
     sampler_add_functions(program.functions, program.count);
     gcbe::enable_module_translation(path + ".modules", loaded);
+    if (game.patch_module) {
+        gcbe::set_module_patch([patch = game.patch_module](const gcbe::Module& m, std::vector<std::uint32_t>& exact) {
+            std::uint32_t text_addr = 0, text_size = 0;
+            for (const auto& s : m.sections) {
+                if (s.exec) {
+                    text_addr = s.address;
+                    text_size = s.size;
+                    break;
+                }
+            }
+            patch(m.id, m.info, text_addr, text_size, exact);
+        });
+    } else {
+        gcbe::set_module_patch(nullptr);
+    }
     return true;
 }
 #endif
+
+struct AspectChoice {
+    enum class Kind { automatic, fill, ratio } kind = Kind::automatic;
+    int width = 4, height = 3;
+};
+
+std::string trim_option(const std::string& s) {
+    const auto first = s.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) return {};
+    return s.substr(first, s.find_last_not_of(" \t\r\n") - first + 1);
+}
+
+bool parse_aspect_choice(const std::string& raw, AspectChoice& out) {
+    std::string s = trim_option(raw);
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    if (s == "auto") {
+        out = {AspectChoice::Kind::automatic, 4, 3};
+        return true;
+    }
+    if (s == "fill") {
+        out = {AspectChoice::Kind::fill, 0, 0};
+        return true;
+    }
+    int w = 0, h = 0;
+    char extra = 0;
+    if (std::sscanf(s.c_str(), "%d:%d%c", &w, &h, &extra) == 2 && w >= 1 && h >= 1 && w <= 10000 && h <= 10000) {
+        out = {AspectChoice::Kind::ratio, w, h};
+        return true;
+    }
+    return false;
+}
+
+void load_saved_aspect(const std::string& saves, bool write_default, AspectChoice& out) {
+    const std::string path = saves + "/options.txt";
+    std::ifstream in(path);
+    if (!in) {
+        if (!write_default) return;
+        std::ofstream f(path, std::ios::trunc);
+        f << "# Display aspect ratio override. Remove # in front of aspect= and restart:\n"
+          << "#   auto  4:3 on 4:3 / 1:1 / 3:2 handheld screens, 16:9 on widescreen displays\n"
+          << "#   4:3   force fullscreen 4:3\n"
+          << "#   16:9  force 16:9 widescreen\n"
+          << "#aspect=auto\n";
+        return;
+    }
+    for (std::string line; std::getline(in, line);) {
+        const std::string t = trim_option(line);
+        if (t.empty() || t[0] == '#') continue;
+        const auto eq = t.find('=');
+        if (eq == std::string::npos) continue;
+        std::string k = trim_option(t.substr(0, eq));
+        std::transform(k.begin(), k.end(), k.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        if ((k == "aspect" || k == "display") && !parse_aspect_choice(t.substr(eq + 1), out))
+            log("Options: ignored invalid %s in %s\n", t.c_str(), path.c_str());
+    }
+}
 
 } // namespace
 
 int run_frontend(const GameInfo& game, int argc, char** argv) {
     if (argc < 4) {
         std::fprintf(stderr, "usage: %s DISC SAVES SHADER_CACHE [--seconds S] [--capture DIR] [--capture-every N] "
-                             "[--windowed] [--input SCRIPT] [--nav PLAN [--nav-record FILE]] [--profile]\n", argv[0]);
+                             "[--windowed] [--aspect auto|4:3|16:9|W:H] [--input SCRIPT] [--nav PLAN [--nav-record FILE]] "
+                             "[--profile]\n", argv[0]);
         return 2;
     }
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -707,6 +788,7 @@ int run_frontend(const GameInfo& game, int argc, char** argv) {
     bool profile_gl = false;   // --profile-gl: sample Starlet's GL submission thread
     bool no_draw = false;      // --no-draw: decode GX without drawing (measurement)
     unsigned draw_rate = game.draw_rate;
+    std::string cli_aspect;
     Pads pads;
     for (int n = 4; n < argc; ++n) {
         std::string a = argv[n];
@@ -715,6 +797,7 @@ int run_frontend(const GameInfo& game, int argc, char** argv) {
         else if (a == "--capture") capture = value();
         else if (a == "--capture-every") capture_every = static_cast<unsigned>(std::atoi(value().c_str()));
         else if (a == "--windowed") windowed = true;
+        else if (a == "--aspect") cli_aspect = value();
         else if (a == "--profile") profile = true;
         else if (a == "--profile-from") { profile = true; profile_from = std::atof(value().c_str()); }
         else if (a == "--profile-gx") { profile = true; profile_gx = true; }
@@ -761,7 +844,28 @@ int run_frontend(const GameInfo& game, int argc, char** argv) {
     log("%s: GL renderer %s, %s\n", game.title, glGetString(GL_RENDERER), glGetString(GL_VERSION));
     int width = 0, height = 0;
     SDL_GL_GetDrawableSize(display.window, &width, &height);
-    log("Display: %dx%d\n", width, height);
+    AspectChoice aspect_choice;
+    load_saved_aspect(saves, game.configure_aspect != nullptr, aspect_choice);
+    if (const char* env_aspect = std::getenv("GCRT_ASPECT")) {
+        if (!parse_aspect_choice(env_aspect, aspect_choice)) log("GCRT_ASPECT ignored: %s\n", env_aspect);
+    }
+    if (!cli_aspect.empty() && !parse_aspect_choice(cli_aspect, aspect_choice))
+        fatal("invalid --aspect %s (expected auto, fill, 4:3, 16:9 or W:H)", cli_aspect.c_str());
+    int aspect_w = 4, aspect_h = 3;
+    bool widescreen = false;
+    if (aspect_choice.kind == AspectChoice::Kind::automatic) {
+        if (game.configure_aspect && height > 0 && std::int64_t(width) * 1000 >= std::int64_t(height) * 1540) {
+            widescreen = true;
+            aspect_w = 16;
+            aspect_h = 9;
+        }
+    } else {
+        aspect_w = aspect_choice.kind == AspectChoice::Kind::fill && width > 0 ? width : aspect_choice.width;
+        aspect_h = aspect_choice.kind == AspectChoice::Kind::fill && height > 0 ? height : aspect_choice.height;
+        widescreen = std::int64_t(aspect_w) * 1000 >= std::int64_t(aspect_h) * 1540;
+    }
+    log("Display: %dx%d, aspect %d:%d (%s)\n", width, height, aspect_w, aspect_h, widescreen ? "16:9" : "4:3");
+    if (game.configure_aspect) game.configure_aspect(widescreen, width, height);
     // The game's code: compiled in, or translated from the disc before the renderer takes
     // the GL context to its submission thread.
     Program program = game.program;
@@ -781,6 +885,8 @@ int run_frontend(const GameInfo& game, int argc, char** argv) {
 
     sg::GlesLimits limits;
     limits.efb.height = game.efb_height;
+    limits.aspect_width = aspect_w;
+    limits.aspect_height = aspect_h;
     if (game.queued_tasks) limits.queued_tasks = game.queued_tasks;
     limits.direct.shading = std::getenv("GCRT_SHADING_EXACT") ? sg::DirectShading::exact : sg::DirectShading::fast;
     // Recompiled code writes guest RAM without telling the renderer.
@@ -866,6 +972,8 @@ int run_frontend(const GameInfo& game, int argc, char** argv) {
     BootOptions options;
     options.disc = disc;
     options.program = program;
+    if (game.patch_dol) options.patch_dol = [patch = game.patch_dol](std::vector<std::uint8_t>& d) { patch(d, nullptr); };
+    options.widescreen = widescreen;
     options.saves = saves;
     options.retrace_wait = game.retrace_wait;
     options.gx = &backend;

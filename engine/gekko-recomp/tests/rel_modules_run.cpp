@@ -38,6 +38,14 @@ extern "C" void hle_TestLink(gc_ctx* c) {
     c->r[3] += 11;
 }
 
+extern "C" void hle_TestMidFpHook(gc_ctx* c) {
+    const double scale = static_cast<double>(gc_u2f(0x3F3B13B1u));   // 19.0f / 26.0f
+    const double f2 = gc_rs(c->f[2] / scale);
+    c->f[2] = c->ps1[2] = f2;
+    const double out = gc_rs(c->f[1] * f2);
+    c->f[31] = c->ps1[31] = out;
+}
+
 namespace {
 
 constexpr std::uint32_t kBase = 0x80000000u, kSize = 0x40000;
@@ -954,6 +962,65 @@ int main(int argc, char** argv) {
     run_branches(argv[1]);
     run_dispatch(argv[1]);
     run_constants(argv[1]);
+
+    // Mid-function HLE hook in both main DOL and a patched REL module with exact_containing:
+    // verifies that callee-saved FPRs (f31) and volatile FPRs (f1, f2) synchronize across the bl.
+    {
+        constexpr std::uint32_t dol_base = 0x80080000u, stub = dol_base + 0x40u;
+        constexpr std::uint32_t rel_base = 0x80174000u, stack = 0x801F8000u;
+        auto main_req = test_image(std::string(argv[1]) + "/midhook-dol.gcbe", dol_base, {
+            0x9421FFF0u, 0x7C0802A6u, 0x90010014u,   // stwu r1,-16(r1); mflr r0; stw r0,20(r1)
+            bl(dol_base + 12u, stub),                // mid-function bl to HLE stub
+            0xFC20F890u,                             // fmr f1, f31 (reads f31 modified by HLE!)
+            0x80010014u, 0x7C0803A6u, 0x38210010u, 0x4E800020u,
+            0, 0, 0, 0, 0, 0, 0,
+            0x4E800020u,                             // stub at dol_base + 0x40: blr
+        });
+        main_req.extra_functions.push_back({stub, 4, "TestMidFpHook"});
+        main_req.hle[stub] = "TestMidFpHook";
+        main_req.exact_containing.push_back(dol_base + 12u);
+        auto* dol_prog = translate_test(main_req);
+        if (dol_prog) {
+            gcrt::cpu_init({gcbe_functions(dol_prog), gcbe_function_count(dol_prog), gcbe_dol_hash(dol_prog)});
+            gcbe::enable_module_translation(argv[1], dol_prog);
+            gc_ctx c{};
+            c.mem = gc_mem;
+            c.r[1] = stack;
+            c.r[31] = 0xCAFEBABEu;
+            c.f[1] = 3.0;
+            c.f[2] = 19.0;
+            c.f[31] = -99.0;
+            c.lr = 0x80004320u;
+            gc_call(&c, dol_base);
+            const double expected = gc_rs(3.0 * gc_rs(19.0 / static_cast<double>(gc_u2f(0x3F3B13B1u))));
+            check(c.f[1] == expected && c.f[31] == expected && c.ps1[31] == expected &&
+                      c.r[31] == 0xCAFEBABEu && c.r[1] == stack,
+                  "DOL exact_containing mid-function HLE hook synchronizes f1, f2, f31 and r31");
+
+            gcbe::set_module_patch([&](const gcbe::Module& mod, std::vector<std::uint32_t>& exact) {
+                if (mod.id != 77) return;
+                put_guest32(rel_base + 12u, bl(rel_base + 12u, stub));
+                exact.push_back(rel_base + 12u);
+            });
+            link_code(c, rel_base, 77, {
+                0x9421FFF0u, 0x7C0802A6u, 0x90010014u,
+                0xEFE100B2u,   // fmuls f31, f1, f2 -> replaced by patch_module with bl stub
+                0xFC20F890u,   // fmr f1, f31
+                0x80010014u, 0x7C0803A6u, 0x38210010u, 0x4E800020u,
+            });
+            c.r[1] = stack;
+            c.r[31] = 0x13579BDFu;
+            c.f[1] = 3.0;
+            c.f[2] = 19.0;
+            c.f[31] = -55.0;
+            gc_call(&c, rel_base);
+            check(c.f[1] == expected && c.f[31] == expected && c.ps1[31] == expected &&
+                      c.r[31] == 0x13579BDFu && c.r[1] == stack,
+                  "REL set_module_patch + exact_containing mid-function HLE hook synchronizes f1, f2, f31 and r31");
+            unlink_code(c);
+            gcbe::set_module_patch(nullptr);
+        }
+    }
 
     if (failures) return 1;
     std::printf("rel modules: ok\n");

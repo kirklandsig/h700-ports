@@ -74,4 +74,8 @@ gcbe_program* stored_program(const std::string& path, const std::uint8_t source_
 // return into stays mapped. The optional main DOL remains mapped for the session.
 void enable_module_translation(const std::string& dir, const gcbe_program* dol = nullptr);
 
+// Optional pre-translation hook called before hashing and translating each linked module.
+using ModulePatch = std::function<void(const Module& module, std::vector<std::uint32_t>& exact_containing)>;
+void set_module_patch(ModulePatch patch);
+
 } // namespace gcbe

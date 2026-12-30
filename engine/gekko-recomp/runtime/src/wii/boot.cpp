@@ -44,7 +44,7 @@ IosHost ios_host;
 
 constexpr std::uint64_t kSingleLayerSize = 0x118240000ull;
 
-bool wii_boot(const std::uint8_t* boot_bin, const std::string& saves, RemoteSource remotes, std::string& error) {
+bool wii_boot(const std::uint8_t* boot_bin, const std::string& saves, RemoteSource remotes, bool widescreen, std::string& error) {
     starlet::ios::Config config;
     try {
         config.title = starlet::ios::read_title(*disc_image());
@@ -92,6 +92,7 @@ bool wii_boot(const std::uint8_t* boot_bin, const std::string& saves, RemoteSour
     config.nand = nand;
     config.disc = disc_image();
     config.volume = disc_volume();
+    config.widescreen = widescreen;
     if (const char* v = std::getenv("GCRT_IOS_TRACE")) config.verbosity = std::atoi(v);
     config.trace_bluetooth = std::getenv("GCRT_BT_TRACE") != nullptr;
     ios_host.remotes = std::move(remotes);

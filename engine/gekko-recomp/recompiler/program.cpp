@@ -110,7 +110,9 @@ bool build_program(const Image& image, const std::vector<FunctionSymbol>& symbol
             f.gate = nat->gate;
         }
         if (auto w = config.wrap.find(f.start); w != config.wrap.end()) f.wrap = w->second;
-        f.exact = options.exact || config.exact.count(f.start);
+        const bool contains_exact = std::any_of(config.exact_containing.begin(), config.exact_containing.end(),
+                                                [&](std::uint32_t pc) { return pc >= f.start && pc < f.end; });
+        f.exact = options.exact || config.exact.count(f.start) || contains_exact;
     }
     for (const auto& f : program.functions) {
         std::uint32_t target = 0;

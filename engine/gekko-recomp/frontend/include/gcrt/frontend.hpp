@@ -4,8 +4,18 @@
 #include "gcrt/program.hpp"
 
 #include <cstdint>
+#include <vector>
 
 namespace gcrt {
+
+struct DolPatch {
+    struct HleStub {
+        std::uint32_t address = 0, size = 4;
+        const char* hle = nullptr;
+    };
+    std::vector<HleStub> stubs;
+    std::vector<std::uint32_t> exact_containing;
+};
 
 // What the player's controllers are to the game. Up to four: the first is always there, the others once connected.
 enum class Controls {
@@ -44,11 +54,18 @@ struct GameInfo {
     // GlesLimits::queued_tasks; 0 keeps Starlet's default. Deeper queues ride out slow frames at
     // the cost of input lag.
     unsigned queued_tasks = 0;
+    // Called once the display size and aspect setting (widescreen = 16:9, !widescreen = 4:3) are known.
+    void (*configure_aspect)(bool widescreen, int width, int height) = nullptr;
+    // Mutates the DOL before translation and guest-RAM boot loading; meta is populated for translation.
+    void (*patch_dol)(std::vector<std::uint8_t>& dol, DolPatch* meta) = nullptr;
+    // Mutates a linked REL module in guest RAM before its code key is hashed and translated.
+    void (*patch_module)(std::uint32_t id, std::uint32_t info, std::uint32_t text_address, std::uint32_t text_size,
+                         std::vector<std::uint32_t>& exact_containing) = nullptr;
 };
 
 // Command line:
 //   DISC SAVES SHADER_CACHE [--seconds S] [--capture DIR] [--capture-every N] [--windowed]
-//   [--input SCRIPT] [--profile]
+//   [--aspect auto|4:3|16:9|W:H] [--input SCRIPT] [--profile]
 // Returns the process exit status.
 int run_frontend(const GameInfo&, int argc, char** argv);
 

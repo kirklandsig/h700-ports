@@ -787,6 +787,32 @@ int main() {
             host.replies.clear();
         }
     }
+    for (bool wide : {true, false}) {
+        ios::Config config;
+        config.nand = nand.path;
+        config.title = test_title();
+        config.widescreen = wide;
+        ios::start(host, config);
+        const std::int32_t sc = open("/shared2/sys/SYSCONF", 1);
+        check(sc >= 0 && call(3, sc, {0xC700, 0x4000}) == 0x4000, "read SYSCONF after aspect toggle");
+        call(2, sc, {});
+        const int count = (host.ram[0xC704] << 8) | host.ram[0xC705];
+        bool found_ar = false;
+        for (int i = 0; i < count; ++i) {
+            const int offset = (host.ram[0xC706 + 2 * i] << 8) | host.ram[0xC707 + 2 * i];
+            const auto* item = &host.ram[0xC700 + offset];
+            if (item[0] == ((3 << 5) | 5) && !std::memcmp(item + 1, "IPL.AR", 6)) {
+                check(item[7] == (wide ? 1 : 0), "SYSCONF IPL.AR follows Config::widescreen on existing NAND");
+                found_ar = true;
+                break;
+            }
+        }
+        check(found_ar, "SYSCONF contains IPL.AR");
+        ios::stop();
+        while (host.step()) {
+        }
+        host.replies.clear();
+    }
     check(host.lines.size() < 64, "few log lines");
     std::puts("IOS: ok");
     return 0;

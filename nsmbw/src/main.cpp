@@ -1,7 +1,9 @@
 // New Super Mario Bros. Wii (SMNE01, revision 2) on gekko-recomp.
+#include "aspect43.hpp"
 #include "gcrt/frontend.hpp"
 #include <cstdlib>
 int main(int argc, char** argv) {
+    nsmbw::init_options(argc, argv);
     gcrt::GameInfo game{};
     game.title = "New Super Mario Bros. Wii";
     game.efb_height = 456;
@@ -12,5 +14,9 @@ int main(int argc, char** argv) {
     game.draw_rate = rate ? unsigned(std::atoi(rate)) : 0;
     // EGG::AsyncDisplay::beginFrame's wait for the retrace.
     game.retrace_wait = 0x802BB6A4;
+    game.configure_aspect = nsmbw::configure_aspect;
+    game.patch_dol = nsmbw::patch_dol;
+    game.patch_module = nsmbw::patch_module;
+    game.retrace = nsmbw::on_retrace;
     return gcrt::run_frontend(game, argc, argv);
 }

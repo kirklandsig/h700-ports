@@ -70,6 +70,7 @@ struct Config {
     disc::GameVolume* volume = nullptr;   // reads of the DATA partition
     int verbosity = 0;                    // 1: every request, 2: and its arguments
     bool trace_bluetooth = false;
+    bool widescreen = false;              // SYSCONF IPL.AR: false = 4:3, true = 16:9
 };
 
 // Creates the NAND folders and the system files a game reads (SYSCONF, setting.txt) when
