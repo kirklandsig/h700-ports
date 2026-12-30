@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **26.78 fps while moving** in A1612. On the Metropolis bridge, 2,967 of 3,749 moving frames missed the deadline. Away from screen captures the slowest 60 firing frames averaged **21.97 fps**. We kept the earlier vertex format.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.80 fps while moving** in A1614, a diagnostic run. Of 3,745 moving frames, 1,982 missed the 30 fps deadline. The slowest 60 consecutive firing frames outside screen captures averaged **24.92 fps**. Reusing shader values from the last frame changed vertex attributes in 13 sampled firing frames.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does copying less help in the Endor fleet?** R1298 reused the projection and vertex layout across 17,830,474 consecutive draws with the same setup. R1300 tested a separate idea. It read the final packet in a batch directly from an immutable copy of the draw list. That avoided copying 1,580,003,995 of 2,196,676,152 bytes into the graphics queue through the last complete report.
+
+The queue took longer to drain. Matching the opening fight by draw count gave a common weight of 194 frames. R1264, R1298 and R1300 averaged 35.66, 35.88 and 38.23 ms per frame. Time waiting on the graphics queue rose from 2.16 ms in R1264 to 6.86 ms in R1300, while the wait for the bridge fell from 3.40 to 1.37 ms. Matching draw count and progress through the fight gave 35.54, 35.85 and 37.85 ms per frame.
+
+In R1300 the first fight averaged 26.17 fps and the next averaged 25.03 fps. The longest stretch of late frames lasted 3.84 seconds. All 35 sound reports under uninterrupted player control were clean. Eight gaps and three drops occurred in reports that crossed a control change. One other gap occurred outside player control. Neither test changed the installed game.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1298 Reuse projection across equivalent draws | 32.26 fps | 26.74 fps | 339 of 404 | 50.65 ms | 73.44 ms | 49 | 0 / 0 | 13 / 6 |
+| R1300 Read the last packet directly | 33.13 fps | 25.87 fps | 288 of 304 | 55.05 ms | 73.01 ms | 99 | 0 / 0 | 9 / 3 |
 
 **Did fewer wakeups speed up Endor?** R1294 skipped 4,496,473 of 4,587,520 calls to wake the graphics worker. Across opening frames matched by draw count with a common weight of 203, the average wait for the graphics bridge fell from 3.28 ms in R1264 to 1.54 ms. The wait for the command queue rose from 2.14 to 3.13 ms. Total frame time held near 35.5 ms. The slowest stretch of 60 consecutive fleet frames averaged 27.27 fps.
 
