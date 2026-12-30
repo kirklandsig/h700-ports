@@ -6,7 +6,9 @@ Native ports of Wii, Nintendo 3DS, GameCube and Xbox games for handhelds with th
 
 **You need your own copy of each game.** This repository has programs, patches and guides. It has no game files.
 
-**Halo 2 and Rogue Leader are playable in development builds on the RG CubeXX. Neither has a public installer yet.** [Halo 2 benchmarks](https://kirklandsig.github.io/halo-2-anbernic-h700/) · [Rogue Leader flight tests](PROGRESS.md#rogue-squadron-ii) · [Endor renderer tests](PROGRESS.md#what-slows-down-the-endor-fleet-battle)
+**Halo 2 and Rogue Leader are playable in development builds on the RG CubeXX.** The [CubeXX launcher updates](https://github.com/kirklandsig/h700-ports/releases/tag/cubexx-launchers-20261230) require an existing Halo 2 P1167 or Rogue Leader R854 installation. They include the shortcuts, controller mapping and a version check. Game executables and game data are excluded.
+
+[Halo 2 benchmarks](https://kirklandsig.github.io/halo-2-anbernic-h700/) · [Rogue Leader flight tests](PROGRESS.md#rogue-squadron-ii) · [Endor renderer tests](PROGRESS.md#what-slows-down-the-endor-fleet-battle)
 
 ## Games
 
@@ -26,8 +28,8 @@ Halo 2 and Rogue Leader both drop below 30 fps. The averages above come from sep
 
 **How close are the experimental builds to a steady 30 fps?**
 
-* [Rogue Leader in the Endor fleet fight](PROGRESS.md#where-does-rogue-leader-lose-time-in-the-endor-fleet-fight) averaged **27.57 fps in the opening encounter and 25.23 fps in the second** in R1328. In the second encounter, 168 of 170 fleet frames missed 30 fps.
-* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.00 fps while moving** in the A1658 profiling run. In the hardest 60 firing frames away from screen captures, 58 missed the deadline. The game thread alone used more than 33.33 ms on 47. The [Cairo Station boarding fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **30.95 fps** in A1659 with a separate audio decoding worker. The slowest five seconds averaged **25.07 fps**. In a comparison covering 613 frames per build at similar workload, the worker saved about 0.10 ms of sound lock wait but did not improve overall frame time.
+* [Rogue Leader in the Endor fleet fight](PROGRESS.md#where-does-rogue-leader-lose-time-in-the-endor-fleet-fight) averaged **27.67 fps** in R1330. Of the 275 fleet frames, 207 took longer than 33.33 ms, with 57 late frames in a row.
+* [Halo 2 on the Metropolis bridge](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.00 fps while moving** in the A1658 profiling run. In the hardest 60 firing frames away from screen captures, 58 missed the deadline. The game thread alone used more than 33.33 ms on 47. The [Cairo Station boarding fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#how-does-halo-2-perform-at-the-cairo-station-boarding-door-with-hostile-targets) averaged **29.31 fps** in A1661. The slowest five seconds averaged **22.75 fps**. The main thread alone exceeded 33.33 ms on 87 of the 114 frames in that interval.
 * [Delta Halo at the first battle](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures.
 
 The table above gives player build results. We ran the experiments on the same handheld with separate development builds.
@@ -91,7 +93,9 @@ Yes. A two-minute Death Star Attack flight on the RG CubeXX averaged 32.35 fps. 
 Yes. The native ARM build reaches the Armory and Cairo Station with controller input and stereo output. The first Cairo Station fight averaged 26.59 fps on an earlier route through the campaign. In A500, a separate run from a checkpoint averaged 31.44 fps. The temporary map cache peaked at 11.8 MiB in that test. You can [choose a campaign mission](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/TESTING.md#choose-a-campaign-mission) on a fresh test profile. A full playthrough remains unverified. Four short firefights at the Delta Halo shoreline averaged 15.37 fps. With reduced detail and 84 materials prepared before play, the Metropolis tank approach averaged 22.37 fps with a five-second low of 20.57 fps. The full tank test averaged 23.28 fps.
 
 **Can I download Halo 2 or Rogue Leader for H700?**
-Neither port has a public installer yet. Both are development builds tested on one RG CubeXX running Knulli. Full campaign playthroughs still need testing. You will need your own game files.
+The [launcher ZIPs](https://github.com/kirklandsig/h700-ports/releases/tag/cubexx-launchers-20261230) work with the corresponding player, runtime and game files already on your Knulli card. Choose **Halo 2 P1167** for the Xbox menu or **Rogue Leader R854** for GameCube. The updater checks the executable and backs up your old scripts when you apply changes. See the [instructions and source](cubexx-launchers/). There is no public installer for a fresh card. Both players reached their menus and returned to Knulli on one RG CubeXX. Full campaign playthroughs remain unverified.
+
+The two launchers use the normal handheld controls. P1167 combines the C1101 renderer with the A500 campaign menu. R854 uses the R692 renderer and waits for graphics work to finish during normal play. The experimental early handoff listed under R854 in the [test results](PROGRESS.md#rogue-squadron-ii) was specific to automated runs.
 
 **Can the RG35XX H run Wii games?**
 Not with an emulator at a playable speed. These ports run them because the game itself is rebuilt as a program for the handheld's processor, and the Wii's graphics and sound chips are replaced by code made for this one.

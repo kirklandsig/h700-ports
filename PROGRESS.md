@@ -66,6 +66,10 @@ The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. 
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
 
+**Does reusing a graphics pipeline in the same frame help?** R1330 reused 610,251 of 983,040 pipeline references. All 4,423 comparisons with the previous path agreed. The opening encounter averaged 27.56 fps across 221 fleet frames. The shorter second encounter averaged 28.16 fps across 54 frames. R1328 had 170 frames in that second encounter, so the two flights give it very different weights.
+
+Matching the opening fight in groups of 50 draws within 15-frame sections gave a common weight of 160 frames. Mean frame times were 35.62 ms in R1264, 36.27 ms in R1328 and 36.17 ms in R1330. This left the opening encounter above the 33.33 ms budget in all three builds. The normal player remains R854.
+
 **Does the CPU bottleneck change during Endor?** In R1328 the game thread averaged 29.47 ms per fleet frame in the opening encounter and 34.50 ms in the second. The graphics submission call used 22.27 ms and 27.04 ms of CPU time respectively. These threads overlap. The game thread alone exceeded 33.33 ms on 3 of 222 opening fleet frames and 123 of 170 later fleet frames. In the slowest 30 consecutive fleet frames of the second encounter, every frame ran late and the average fell to 24.14 fps.
 
 | R1328 fleet encounter | Fleet frames | Mean fps | Above 33.33 ms | Longest late run | Slowest 30 consecutive frames |
@@ -79,6 +83,7 @@ R1328 checked the first two triangles of a strip together. All 3,872 comparisons
 
 | RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1330 Reuse graphics pipelines within a frame | 34.27 fps | 27.67 fps | 207 of 275 | 55.34 ms | 57.66 ms | 57 | 0 / 0 | 9 / 1 |
 | R1328 Check the first two triangles together | 35.19 fps | 26.50 fps | 355 of 392 | 53.35 ms | 67.80 ms | 96 | 0 / 0 | 8 / 10 |
 
 **Does loading the three position coordinates together help?** In R1326 we changed how the CPU reads positions during vertex processing. In the opening fleet fight, matching 50-draw groups within 15-frame sections gave a common weight of 147 frames across R1264, R1324 and R1326. Mean frame time went from 35.61 ms in R1264 to 35.50 ms in R1326. Using 100-draw groups across the opening gave a weight of 191 and a change from 35.55 to 36.08 ms. The change showed no consistent gain. R1326 included 227 later fleet frames, compared with 29 in R1264. That difference affects the overall averages.

@@ -2,6 +2,10 @@
 
 > Native ports of Wii, Nintendo 3DS, GameCube and Xbox games for handhelds with the Allwinner H700 chip, such as the Anbernic RG35XX H, RG40XX H, RG34XX SP and RG CubeXX. The games run as ARM programs on the handheld's own processor and draw with its Mali-G31 graphics chip. There is no processor emulation, and no overclocking.
 
+## RG CubeXX launcher updates on December 30, 2026
+
+The [launcher ZIPs](https://github.com/kirklandsig/h700-ports/releases/tag/cubexx-launchers-20261230) require the matching Halo 2 P1167 or Rogue Leader R854 player, runtime and game data already installed on Knulli. They include controller mapping, launch scripts and version checks. There is no complete game installer for these two titles. Both can drop below 30 fps in busy battles.
+
 ## Games
 
 - [Mario Kart 7](https://github.com/kirklandsig/h700-ports/tree/main/mk7): Nintendo 3DS game, 60 fps on an RG CubeXX. Playable.

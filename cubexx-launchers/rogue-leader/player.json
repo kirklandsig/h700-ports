@@ -1,0 +1,19 @@
+{
+  "name": "Rogue Leader R854",
+  "folder": "rogue-leader",
+  "launchers": {
+    "h700-ports/rogue-leader/play.sh": "d5c16e4f67f17b95b09f0d97f1dd3a411fe3022df5cb01f5461d41595396ef57",
+    "roms/gamecube/Star Wars - Rogue Squadron II - Rogue Leader.sh": "64c35b143c43b265a47dcf0abcf9cd975273498935a2be35493ab3b2303b4f28",
+    "h700-ports/rogue-leader/cubexx_pad.py": "b418752e42ce4eea6a59aef8b28667ea54a8de76a30e3944495a83ff02e5df47"
+  },
+  "required": {
+    "h700-ports/rogue-leader/red_two": "5d84ca694d85f7233e00092ae9e508939cbd14288c5f52a747e2f1ba23c694f0",
+    "h700-ports/common/exit_combo.py": null,
+    "h700-ports/common/h700.sh": null,
+    "h700-ports/common/sdl_mapping.py": null,
+    "h700-ports/common/stick_fix.sh": null,
+    "h700-ports/common/sticks_service": null,
+    "h700-ports/rogue-leader/game.ciso": null,
+    "h700-ports/rogue-leader/libX11.so.6": "ef7b009e1f60689e69dc7ab3bcead991a2a5857d933584eddcb3dff12b14d3b2"
+  }
+}
