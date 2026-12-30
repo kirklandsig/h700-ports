@@ -8,9 +8,9 @@ The [games table](README.md#games) lists releases and playable development build
 
 ### How does Halo 2 run after the Delta Halo hairpin?
 
-[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
+[Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.05 fps while moving** in A1520. The game missed 1,477 of 3,545 frame deadlines. Away from screen captures, the slowest 60 consecutive firing frames averaged **26.47 fps**, with 52 late. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.14 fps while moving** in A1526. The game missed 1,238 of 3,736 deadlines. Away from screen captures, the slowest 60 consecutive firing frames averaged **26.58 fps**, with 50 late. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does preparing four audio voices together help Endor?** R1204 tested that change alone. R1206 combined it with the R1200 change to function tracing. The opening fleet encounter averaged 27.04 fps in R1204 and 26.90 fps in R1206. Later fleet samples averaged 24.82 fps across 110 frames and 25.09 fps across 70 frames respectively. The length and mix of encounters matter when comparing full flights.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1202 Trace memory use around audio work (diagnostic) | 27.85 fps | 21.73 fps | 277 of 277 | 62.47 ms | 72.65 ms | 219 | 0 / 0 | 9 / 1 |
+| R1204 Prepare groups of four voices | 32.52 fps | 26.26 fps | 296 of 331 | 53.15 ms | 61.31 ms | 81 | 0 / 0 | 9 / 1 |
+| R1206 Prepare groups of voices and omit optional tracing | 32.60 fps | 26.44 fps | 250 of 290 | 61.34 ms | 63.35 ms | 32 | 0 / 0 | 11 / 0 |
+
+Grouping opening frames by 100 draws gave a common weight of 184 frames across the comparison. The game thread used 30.78 ms per frame in R1184 and 29.63 ms in R1206. Combined waits for graphics and the command queue grew from 5.96 to 7.51 ms. Total frame time rose from 36.70 to 37.10 ms. R1206 passed 706 checks on grouped audio work. Its player-controlled audio reports recorded zero gaps or drops. Eleven gaps appeared elsewhere, including nine in reports spanning control changes.
+
+The R1202 diagnostic traced 585 audio jobs, including 23 in the fleet. The tracked accesses showed no conflicts in that sample. Other paths remain unverified, so this test kept the original order of audio work.
 
 **How much does a faster game thread help in Endor?** R1200 removed optional function entry tracing from 29 modules in a private test. In comparable portions of later battles, the game thread used 35.63 ms in R1184 and 32.34 ms in R1200. Frame time went from 39.97 to 37.92 ms. Waiting on the graphics worker and the command queue took 4.97 ms combined in R1200. This comparison matches the battle segment and groups of 100 draws, with a common weight of 90 frames.
 
