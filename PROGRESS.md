@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.86 fps while moving** in A1626, a repeat at 480 x 360. The slowest 60 firing frames outside captures averaged **22.84 fps**. All 60 ran late. A lower resolution saved about 1.3 ms per frame in a closely matched sample.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.64 fps while moving** with particle calculations on a worker in A1630. Of 3,737 moving frames, 1,385 ran late. The slowest 60 consecutive firing frames averaged **24.98 fps**, with 59 late.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,16 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Can the renderer skip work on entire groups outside the camera view?** R1310 checked whether all the vertices of an indexed strip fit inside a box beyond the same edge of the view. Through the last complete report, 625,507 strips with 5,619,216 vertices passed that test. Strips that crossed the box went back through the usual checks. The picture stayed at 416 x 312.
+
+We matched the opening fleet fight across R1264, R1302 and R1310 by draw count and position in the fight. At a common weight of 115 frames per flight, R1264 took 35.18 ms per frame, R1302 took 35.82 ms and R1310 took 35.33 ms. The late shares were 66.9%, 68.6% and 68.0%. Only three of the R1310 fleet frames came from later fights, too few for a comparison there.
+
+All 34 sound reports entirely under player control were clear. Reports spanning a change in control recorded eight gaps and six drops. Other reports recorded three gaps and one drop.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1310 Reject strips beyond the same edge of the view | 32.50 fps | 27.64 fps | 170 of 225 | 56.97 ms | 75.23 ms | 37 | 0 / 0 | 11 / 7 |
 
 **How much does resolution affect the Endor fleet?** In R1308 we kept the R1264 executable and switched the internal image from 416 x 312 to 320 x 240. Across three encounters the fleet averaged 28.19 fps. The opening averaged 28.73 fps, followed by 26.73 and 24.63 fps in the smaller samples of 46 and 11 frames. One opening frame took 86.00 ms. The 36 uninterrupted audio reports during control were clear. Reports spanning a change of control recorded eight gaps.
 
