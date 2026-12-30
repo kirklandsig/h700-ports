@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **31.02 and 30.79 fps facing the ruins entrance** in two runs of the same build. Outside screen captures, the slowest 60 consecutive frames averaged **28.54 and 28.59 fps**. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.90 fps while moving** in A1506, with 1,126 of 2,139 frames late. In a separate timing run, firing averaged **30.12 fps** away from screen captures, yet 684 of 1,693 frames exceeded 33.33 ms. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.84 fps while moving** in A1512 and **29.35 fps** in A1514. Away from screen captures, the slowest 60 consecutive firing frames averaged **25.10 and 23.29 fps** respectively. All 60 ran late in both tests. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,18 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**What happened when we reduced the size of the ARM code?** In the opening Endor battle, R1184 averaged 27.11 fps. R1190 addressed shared data directly and averaged 26.86 fps. R1192 replaced repeated sequences of instructions with calls to shared routines. That reduced the size of the compiled code in 29 modules by another 8%, but the opening battle fell to 25.91 fps. R1194 grouped frequently executed code together, averaging 27.07 fps in that same opening battle.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1190 Direct access to shared data | 33.94 fps | 26.61 fps | 301 of 338 | 54.43 ms | 64.00 ms | 39 | 1 / 0 | 9 / 1 |
+| R1192 Share repeated instruction sequences | 32.82 fps | 25.91 fps | 195 of 218 | 54.40 ms | 70.73 ms | 23 | 0 / 0 | 11 / 0 |
+| R1194 Group frequently executed instructions | 33.50 fps | 26.43 fps | 648 of 727 | 55.79 ms | 108.36 ms | 86 | 0 / 0 | 11 / 5 |
+
+Only the first battle qualified in R1192. R1194 had 505 qualifying frames in later battles, with 463 late. Its slowest 60 consecutive fleet frames averaged 22.22 fps, all late. During the 108.36 ms frame, the game thread recorded 75.7 ms waiting for the graphics worker.
+
+Matching later battles by segment and groups of 100 draws gave a common weight of 39 frames per run. R1184, R1190 and R1194 used 35.528, 33.637 and 32.772 ms of game-thread CPU time per frame. The corresponding frame times were 39.705, 37.694 and 38.920 ms. The small overlap and different amounts of later combat limit what these tests show about code placement. The public build is unchanged.
 
 **How much does preparing audio ahead of time help Rogue Leader on the RG CubeXX?** R1184 reused decoded audio when the volume or routing changed. It averaged 33.96 fps in controlled flight and 26.29 fps in the Endor fleet fight. Its slowest 60 consecutive fleet frames averaged 24.84 fps and all 60 were late. The download is unchanged.
 
