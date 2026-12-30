@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.43 fps while moving** in the A1618 diagnostic run. Of 3,535 moving frames, 1,740 were late. Outside screen captures the slowest 60 firing frames averaged **24.37 fps**. In 54 of those 60 frames the game thread alone needed more than 33.33 ms of CPU time.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.53 fps while moving** in the A1622 resolution test. At 320 x 240, 1,096 of 3,053 moving frames ran late. The slowest 60 consecutive firing frames averaged **24.52 fps** with 55 late. The regular 480 x 360 setting remains in place.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,16 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Can the renderer wait to check which way triangles face?** R1304 delayed the check while a strip of triangles fit below the existing detail threshold. If the strip grew larger and still needed the check, the renderer started over. Of the first 23,592,960 strips, 33.01% avoided the check and 11.53% needed that second walk.
+
+The opening fleet fight averaged 27.79 fps. The second fell to 25.59 fps, with 105 of 108 frames late. The third averaged 26.16 fps across just 20 fleet frames. In the opening, grouping frames by hundreds of draws gave a common weight of 189. R1264 took 35.41 ms per frame, R1302 took 36.02 ms and R1304 took 35.88 ms. The change did not beat R1264.
+
+Audio reports during uninterrupted player control showed no gaps or drops. All reports together recorded 11 gaps and eight drops. All eight drops were in a report spanning a transition.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1304 Delay triangle facing checks until a strip exceeds the detail threshold | 34.98 fps | 26.99 fps | 301 of 353 | 50.11 ms | 54.37 ms | 33 | 0 / 0 | 11 / 8 |
 
 **Did grouping adjacent packets fix the queue stall?** R1302 let the graphics worker read neighboring packets together. It still stopped at every completion callback. In the first 65,536 groups it joined 201,288 adjacent packets into longer reads. In the opening fight the wait for the graphics queue fell from 6.82 ms in R1300 to 3.86 ms in R1302. R1264 took 2.15 ms.
 
