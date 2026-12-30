@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.64 fps while moving** with particle calculations on a worker in A1630. Of 3,737 moving frames, 1,385 ran late. The slowest 60 consecutive firing frames averaged **24.98 fps**, with 59 late.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.67 fps while moving** in A1632. Of 3,501 moving frames, 1,228 ran late. The slowest 60 firing frames outside screen captures averaged **26.71 fps**, with 55 late.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,19 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Does delaying perspective division make the Endor fleet fight faster?** R1312 checked whether the vertices of a strip were all beyond the same edge of the view. We delayed the division and winding calculation until a strip crossed that edge. In the last complete report 7,926,066 strips with 105,885,388 vertices stayed outside. The renderer went back through the full calculation on 134,862 crossings and checked another 7,996 strips that stayed outside.
+
+We repeated the same program and starting caches in R1314. Matching the opening fight across both flights and R1264 by draw count and progress gave 41 groups with a common weight of 166 frames. R1264 averaged 35.38 ms per frame, R1312 took 34.81 ms and the repeat took 36.07 ms. Waiting on the graphics command queue took 2.21, 1.88 and 2.60 ms respectively. The gain in the first flight did not repeat. In the next fight, 86 of 102 fleet frames ran late in R1312 and 58 of 59 ran late in R1314.
+
+**How busy are the cores?** During one 2.05-second sample in R1314, the game used the equivalent of 3.34 cores. The renderer used 91% of one core, the graphics command processor 88%, the game thread 83% and the graphics bridge 43%. The driver and other threads used the rest. We matched 55 complete fleet frames to the sample. They averaged 28.99 fps, with 36 late.
+
+All 69 sound reports entirely under player control across both flights were clear. Reports crossing a change in control recorded 21 gaps and 15 drops in total. Other reports had two gaps and one drop.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1312 Delay perspective division for strips outside the view | 32.90 fps | 27.75 fps | 244 of 331 | 56.25 ms | 73.13 ms | 37 | 0 / 0 | 13 / 8 |
+| R1314 Repeat R1312 with the same program and caches | 34.41 fps | 27.24 fps | 223 of 284 | 53.69 ms | 63.92 ms | 53 | 0 / 0 | 10 / 8 |
 
 **Can the renderer skip work on entire groups outside the camera view?** R1310 checked whether all the vertices of an indexed strip fit inside a box beyond the same edge of the view. Through the last complete report, 625,507 strips with 5,619,216 vertices passed that test. Strips that crossed the box went back through the usual checks. The picture stayed at 416 x 312.
 
