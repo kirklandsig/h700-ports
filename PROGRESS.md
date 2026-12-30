@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.80 fps while moving** in A1614, a diagnostic run. Of 3,745 moving frames, 1,982 missed the 30 fps deadline. The slowest 60 consecutive firing frames outside screen captures averaged **24.92 fps**. Reusing shader values from the last frame changed vertex attributes in 13 sampled firing frames.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.43 fps while moving** in the A1618 diagnostic run. Of 3,535 moving frames, 1,740 were late. Outside screen captures the slowest 60 firing frames averaged **24.37 fps**. In 54 of those 60 frames the game thread alone needed more than 33.33 ms of CPU time.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,16 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did grouping adjacent packets fix the queue stall?** R1302 let the graphics worker read neighboring packets together. It still stopped at every completion callback. In the first 65,536 groups it joined 201,288 adjacent packets into longer reads. In the opening fight the wait for the graphics queue fell from 6.82 ms in R1300 to 3.86 ms in R1302. R1264 took 2.15 ms.
+
+We matched the opening by draw count across all three builds, giving a common weight of 183 frames. R1264, R1300 and R1302 averaged 35.42, 38.03 and 36.06 ms per frame. Matching both draw count and progress through the fight left 77 frames of common weight and gave 35.21, 37.03 and 35.82 ms. Grouping recovered much of the lost time. R1264 remains the faster control for the next test.
+
+The three encounters in R1302 averaged 27.71, 28.03 and 26.73 fps. The longest stretch of late frames lasted 2.51 seconds. All 38 audio reports under uninterrupted player control were clean. Twelve gaps and five drops were in reports spanning a control change, with one other gap outside player control.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1302 Read adjacent graphics packets together | 34.64 fps | 27.45 fps | 367 of 458 | 51.45 ms | 65.82 ms | 68 | 0 / 0 | 13 / 5 |
 
 **Does copying less help in the Endor fleet?** R1298 reused the projection and vertex layout across 17,830,474 consecutive draws with the same setup. R1300 tested a separate idea. It read the final packet in a batch directly from an immutable copy of the draw list. That avoided copying 1,580,003,995 of 2,196,676,152 bytes into the graphics queue through the last complete report.
 
