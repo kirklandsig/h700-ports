@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.06 fps while moving** in A1536. The tank ride missed 1,773 of 4,092 frame deadlines. Away from screen captures, the slowest 60 consecutive firing frames averaged **22.82 fps**. All 60 were late. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.73 fps while moving** in A1540. The tank ride missed 1,152 of 3,319 frame deadlines. The slowest 60 consecutive firing frames averaged **25.78 fps** with 56 late frames. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,27 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Is the opening battle getting faster?** In the same opening fight, R1224 used 1.69 ms less game-thread CPU time per frame than R992. Waiting for the graphics worker and command queue cost 1.43 ms more. The time between frames fell just 0.29 ms, leaving a 3.46 ms gap to the 30 fps budget.
+
+We grouped the opening frames by draw count in steps of 100, with a common weight of 197 frames per run. The two waits are added together. Times are means in milliseconds per frame.
+
+| Build | Game thread CPU | Graphics waits | Frame time | Late frames |
+| --- | ---: | ---: | ---: | ---: |
+| R992 | 31.09 | 5.54 | 37.08 | 80.6% |
+| R1216 | 29.36 | 7.61 | 36.88 | 79.6% |
+| R1224 | 29.40 | 6.96 | 36.79 | 79.1% |
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1218 Track writes during graphics waits, diagnostic | 28.42 fps | 21.40 fps | 276 of 277 | 74.44 ms | 81.19 ms | 212 | 0 / 0 | 10 / 1 |
+| R1220 Preserve registers during memory reads | 33.39 fps | 26.47 fps | 257 of 302 | 59.17 ms | 63.80 ms | 32 | 0 / 0 | 10 / 0 |
+| R1222 Share memory checks across related fields | 33.77 fps | 26.49 fps | 288 of 317 | 53.31 ms | 65.88 ms | 97 | 0 / 0 | 9 / 0 |
+| R1224 Combine checks for up to two base addresses in frequently used functions | 34.47 fps | 27.24 fps | 182 of 231 | 56.73 ms | 70.53 ms | 36 | 0 / 0 | 8 / 6 |
+
+In R1224, 220 of 231 fleet frames came from the opening encounter. The later fight contributed only 11 frames, too few to judge a change there. The slowest 60 consecutive fleet frames averaged 26.31 fps and 46 missed budget. All recorded audio gaps and drops in this run occurred in reports that crossed a control change.
+
+R1218 recorded which memory pages changed during graphics waits. That extra work slowed the game, so we excluded it from the opening comparison. The public download is unchanged.
 
 **How much time did the new code layout save?** In the opening battle, grouping frequently connected functions cut mean frame time from 37.09 to 36.79 ms against R1206. The comparison used 180 matched frames grouped by draw count. The share of late frames fell from 82.5% to 79.3%. The 30 fps budget is 33.33 ms.
 
