@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **30.07 fps while moving** in A1606. Of 3,247 frames, 1,396 ran late. Outside screen captures, the slowest 60 moving frames averaged **23.43 fps** and the slowest 60 firing frames averaged **25.23 fps**. Those stretches had 59 and 58 late frames respectively.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **29.40 fps while moving** in A1610, a diagnostic replay. Of 4,003 frames, 1,889 ran late. Outside screen captures, the slowest 60 moving frames averaged **23.57 fps** and the slowest 60 firing frames averaged **24.64 fps**. Those stretches had 60 and 56 late frames respectively.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**How long can the mixer work before playback?** R1290 compared 640 bytes of stereo output with the buffer handed to playback. All 2,399 sampled transfers during player control matched the mixer output with two newer command lists already processed. In the fleet fight the shortest gap from mix completion to playback was 6.16 ms and the median was 14.49 ms. The game may use other mixer outputs much earlier. We kept audio synchronous.
+
+**How much can we prepare in advance?** R1292 followed the order of commands and compared input parameters against the previous mixer writeback. In the fleet fight 77 of 119 samples had unchanged voice parameters and no additional updates. In the later battle with at least 6,000 draws, that fell to 129 of 319. The sequence of operations stayed the same, but none of the 2,407 sampled command lists under player control was byte-identical to the immediately preceding one. With a gap of 12 lists, 2,204 matched. Any reuse will need checks of the current parameters, commands and source samples.
+
+R1290 had no second fleet encounter with at least 8,000 draws. In R1292 the opening fleet fight averaged 27.67 fps and the second averaged 25.93 fps. These were different instrumented flights. We got clean audio reports throughout uninterrupted player control on both flights. Both flights recorded 12 gaps in windows crossing a change of control.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1290 Check arrival of stereo samples | 34.72 fps | 28.16 fps | 163 of 223 | 47.18 ms | 65.85 ms | 70 | 0 / 0 | 12 / 0 |
+| R1292 Compare the next audio command list | 34.18 fps | 27.29 fps | 213 of 278 | 51.73 ms | 62.36 ms | 43 | 0 / 0 | 12 / 0 |
 
 **Did the stereo worker help on a repeat flight?** R1286 ran the same code as R1282. The opening fleet fight averaged 27.78 fps with 168 of 220 frames late. The next fight averaged 25.45 fps with 81 of 83 late. In a final short stretch all 12 frames ran late. All 35 audio reports within uninterrupted control were clean.
 
