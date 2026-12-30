@@ -10,7 +10,7 @@ The [games table](README.md#games) lists releases and playable development build
 
 [Delta Halo on the original RG CubeXX](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#can-halo-2-hold-30-fps-in-the-first-delta-halo-battle) averaged **30.64 fps in busy views of the ruins entrance** in A1527. With 160 or more draws, 61 of 174 frames missed the deadline. The slowest 60 consecutive frames facing the entrance averaged **29.18 fps**, even away from screen captures. Take the sharp left at the top of the climb and walk straight until you can see the entrance and balcony. These results cover the fight after the climb.
 
-[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **31.02 fps while moving** in A1564. Of 3,846 frames, 1,238 ran late. Away from screenshot captures, the slowest 60 consecutive firing frames averaged **25.96 fps**, with 52 late. The download is unchanged.
+[The Metropolis tank fight](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md#does-loading-the-combat-shader-early-keep-halo-2-at-30-fps) averaged **28.56 fps while moving** in A1568, a repeat of the A1492 build. Of 3,431 frames, 1,973 ran late. The slowest 60 consecutive firing frames averaged **22.52 fps**, all late, with no screenshots in that stretch. The download is unchanged.
 
 ### Can the CubeXX hold 30 fps under fire on the Metropolis bridge?
 
@@ -65,6 +65,17 @@ R1024 recorded graphics calls taking at least 2.5 ms. Its fleet sample covered t
 The three longest pauses came outside the fleet fight and lasted 166 to 211 ms. We saw a program load report on each of those frames and two audio gaps across the flight. None of the 45 timed graphics functions ran for 2.5 ms or longer during those three submissions. We still need to isolate the work done around each program load.
 
 #### Where does Rogue Leader lose time in the Endor fleet fight?
+
+**Did preloading more shaders prevent the hitch?** R1250 started with 867 graphics pipelines and 506 saved shader programs, including the one compiled during the 697 ms frame in R1246. The driver compiled no new programs. The longest frame during controlled flight took 76.77 ms. This route did not repeat the exact encounter that stalled in R1246, so we still need a repeat there.
+
+| RG CubeXX test | Full flight | Fleet | Late fleet frames | Fleet 99th percentile | Longest fleet frame | Longest late run | Gaps / drops under control | Gaps / drops in all level reports |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| R1248 Check screen bounds for more indexed shapes | 34.00 fps | 26.92 fps | 252 of 301 | 51.52 ms | 69.61 ms | 50 | 0 / 0 | 13 / 3 |
+| R1250 Start R1216 with the larger graphics cache | 33.39 fps | 25.59 fps | 702 of 755 | 53.79 ms | 74.50 ms | 173 | 0 / 0 | 11 / 9 |
+
+The mix of fights explains much of the difference. The opening fight averaged 27.32 fps in R1248 and 27.11 fps in R1250. R1250 then spent 495 fleet frames in a later encounter at **24.91 fps**. The game thread alone used 37.06 ms per frame there. Of those 495 frames, 484 missed the 33.33 ms deadline.
+
+Matching by draw count in hundreds, R1216 and R1250 took 36.86 and 37.01 ms in the opening fight at a common weight of 196 frames. Later they took 39.17 and 39.00 ms at a weight of 126 frames. Both builds ran the same executable. The larger cache did little for sustained combat speed. The player download is unchanged.
 
 **What caused the near-freeze during flight?** In R1246, one frame during controlled flight took **697 ms**. Graphics submission occupied 648 ms of that interval. The graphics driver reported one program compilation taking 528 ms in the same submission. The cache gained one new program and retained all 505 previous entries. The frame contained 3,712 draws, below the 8,000-draw fleet threshold. One audio gap appeared in the same five-second report.
 
