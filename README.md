@@ -71,6 +71,7 @@ All of them have four Cortex-A53 cores at 1.5 GHz, a Mali-G31 MP2 graphics chip 
 | New Super Mario Bros. Wii, Super Smash Bros. Brawl | Download it from [Releases](../../releases) |
 | Mario Kart 7, Super Mario 3D Land | One script on your PC turns your cartridge dump into the game, in one to three minutes |
 | Super Mario Galaxy | Build it from source with `build.sh` |
+| Halo 2 P1167, Rogue Leader R854 | [Update the launcher](https://github.com/kirklandsig/h700-ports/releases/tag/cubexx-launchers-20261230) on an existing Knulli installation. The matching game executable and runtime are required. |
 
 **FN + Start** quits every game.
 
