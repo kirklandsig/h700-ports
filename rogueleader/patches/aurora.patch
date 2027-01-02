@@ -1,0 +1,57 @@
+diff --git a/lib/aurora.cpp b/lib/aurora.cpp
+--- a/lib/aurora.cpp
++++ b/lib/aurora.cpp
+@@ -198,8 +198,8 @@ AuroraInfo initialize(int argc, char* argv[], const AuroraConfig& config) noexce
+ #else
+   AuroraBackend selectedBackend = BACKEND_NULL;
+   if (managedWindow) {
++    // (no SDL renderer: the port draws on the screen itself, src/screen.cpp)
+     AURORA_ASSERT(window::create_window(BACKEND_NULL), "Error creating window: {}", SDL_GetError());
+-    AURORA_ASSERT(window::create_renderer(), "Failed to initialize SDL renderer: {}", SDL_GetError());
+   }
+ #endif
+ 
+diff --git a/lib/input/profiles.cpp b/lib/input/profiles.cpp
+--- a/lib/input/profiles.cpp
++++ b/lib/input/profiles.cpp
+@@ -701,8 +701,38 @@ std::vector<Binding> bindings_for_control(ProfileTarget target, binding::Control
+     return {};
+   }
+ 
+-  auto all = effective(target, *p);
+-  auto result = all[desc->name];
++  // A pad is asked about each of its controls at every poll. What it has by default is kept until something changes; the user's
++  // own bindings, an empty one too, come first.
++  std::vector<Binding> result;
++  if (auto own = p->bindings.find(desc->name); own != p->bindings.end()) {
++    result = own->second;
++  } else {
++    struct Defaults {
++      uint64_t epoch = 0, registry = 0;
++      input::SourceId source = 0;
++      bool ready = false;
++      std::map<std::string, std::vector<Binding>, std::less<>> byName;
++    };
++    static thread_local Defaults kept[12];
++    const auto registry = binding::control_generation();
++    const unsigned slot = target.kind == ProfileTarget::Kind::Keyboard ? unsigned(target.id % 4) : 4 + unsigned(target.id % 8);
++    auto& pad = kept[slot];
++    if (!pad.ready || pad.source != target.id || pad.epoch != generation || pad.registry != registry) {
++      pad.byName.clear();
++      for (auto binding : defaults(target)) {
++        if (const auto* d = binding::describe_control(binding.target)) {
++          pad.byName[d->name].push_back(std::move(binding));
++        }
++      }
++      pad.source = target.id;
++      pad.epoch = generation;
++      pad.registry = registry;
++      pad.ready = true;
++    }
++    if (auto it = pad.byName.find(desc->name); it != pad.byName.end()) {
++      result = it->second;
++    }
++  }
+   for (auto& b : result) {
+     b.target = control;
+   }

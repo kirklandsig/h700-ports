@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """install.py [--userdata /userdata] [--overwrite]: gives the native ports their own sections in the menu.
 
-Run it on the handheld, with the launchers in roms/ports. It moves our launchers into roms/wii and roms/3ds (a newer one
-replaces the one there), gives a Halo in roms/ports an entry in the Xbox section, and puts the sections' configuration, titles,
+Run it on the handheld, with the launchers in roms/ports. It moves our launchers into the folder of their console, such as
+roms/wii (a newer one replaces the one there), gives a Halo in roms/ports an entry in the Xbox section, and puts the sections' configuration, titles,
 descriptions, box art and logos in place. The artwork comes from the libretro-thumbnails project (art.txt). What a game's entry
 in Ports or in its section already says stays, unless --overwrite is given; a file that is changed is kept beside the new one
 as .bak. The launchers in roms/ports go last, once everything else is done. Restart EmulationStation afterwards."""
@@ -33,8 +33,14 @@ GAMES = {
     'Halo': ('xbox', "Master Chief's first fight, running natively on this handheld: the whole campaign, online multiplayer and co-op, Bot Match and "
         "the spawn menu.",
         '20011115', 'Bungie', 'Microsoft Game Studios', 'Shooter / FPV', '1-16'),
+    'Halo 2': ('xbox', "Defend Earth as the Master Chief, then see the war through the eyes of the Arbiter. Wield two weapons at once and take "
+        "over enemy vehicles. Runs natively on this handheld.",
+        '20041109', 'Bungie', 'Microsoft Game Studios', 'Shooter / FPV', '1'),
+    'Star Wars - Rogue Squadron II - Rogue Leader': ('gamecube', "Fly an X-wing down the Death Star trench, protect the Rebel base on Hoth and "
+        "take on the Imperial fleet above Endor. Runs natively on this handheld.",
+        '20011118', 'Factor 5', 'LucasArts', 'Flight', '1'),
 }
-TITLES = {'Halo': 'Halo: Combat Evolved'}
+TITLES = {'Halo': 'Halo: Combat Evolved', 'Star Wars - Rogue Squadron II - Rogue Leader': 'Star Wars Rogue Squadron II: Rogue Leader'}
 
 def fetch(address):
     """A file of libretro-thumbnails; a picture that is a link to another one holds that one's name."""
@@ -120,7 +126,7 @@ for section in sections:
         print('%s: %s' % (section, game.findtext('name')))
     if ET.tostring(root) != before:
         ET.indent(root, '\t'); replace(os.path.join(folder, 'gamelist.xml'), ET.tostring(root, encoding='utf-8', xml_declaration=True))
-if not found: sys.exit('No launcher of ours is in %s/ports, wii, 3ds or xbox. Copy them to roms/ports first.' % roms)
+if not found: sys.exit('No launcher of ours is in %s/ports, %s. Copy them to roms/ports first.' % (roms, ', '.join(sections)))
 replace(os.path.join(config, 'es_systems_h700.cfg'), open(os.path.join(here, 'es_systems_h700.cfg'), 'rb').read())
 for old in moved: os.remove(old)   # (only now that the new sections are complete)
 print('Restart EmulationStation to see the sections.')

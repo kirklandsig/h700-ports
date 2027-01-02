@@ -1,0 +1,1579 @@
+diff --git a/src/recompiler/analysis.cpp b/src/recompiler/analysis.cpp
+--- a/src/recompiler/analysis.cpp
++++ b/src/recompiler/analysis.cpp
+@@ -5,6 +5,7 @@
+ #include <fstream>
+ #include <sstream>
+ 
++#include "parallel.h"
+ #include "ppc.h"
+ 
+ using namespace ppc;
+@@ -267,7 +268,7 @@ bool Analysis::findJumpTable(uint32_t bctr, JumpTable& jt) const {
+     return !jt.targets.empty();
+ }
+ 
+-bool Analysis::walk(uint32_t entry, Function* out, std::vector<uint32_t>* calls, bool limit) {
++bool Analysis::walk(uint32_t entry, Function* out, std::vector<uint32_t>* calls, bool limit) const {
+     Function f;
+     f.entry = entry;
+     std::vector<uint32_t> stack{entry};
+@@ -371,14 +372,31 @@ void Analysis::scanData(std::set<uint32_t>& cands, const std::set<uint32_t>& tab
+     }
+ }
+ 
+-void Analysis::scanGaps(std::set<uint32_t>& cands) const {
+-    std::set<uint32_t> covered;
+-    for (auto& [e, f] : funcs) covered.insert(f.insns.begin(), f.insns.end());
++void Analysis::walkAll() {
++    const std::vector<uint32_t> all(entries.begin(), entries.end());
++    std::vector<Function> found(all.size());
++    std::vector<char> good(all.size());
++    parallel(all.size(), [&](size_t i) { good[i] = walk(all[i], &found[i], nullptr, false); });
++    funcs.clear();
++    for (size_t i = 0; i < all.size(); i++)
++        if (good[i]) funcs.emplace_hint(funcs.end(), all[i], std::move(found[i]));
++}
++
++std::vector<uint32_t> Analysis::covered() const {
++    std::vector<uint32_t> all;
++    for (auto& [e, f] : funcs) all.insert(all.end(), f.insns.begin(), f.insns.end());
++    std::sort(all.begin(), all.end());
++    return all;
++}
++
++void Analysis::scanGaps(std::set<uint32_t>& cands, const std::vector<uint32_t>& covered) const {
+     for (auto& s : img_.sections) {
+         if (!s.text) continue;
+         bool inGap = false;
++        auto next = std::lower_bound(covered.begin(), covered.end(), s.addr);
+         for (uint32_t a = s.addr; a < s.end() && inCode(a); a += 4) {
+-            if (covered.count(a)) {
++            while (next != covered.end() && *next < a) ++next;
++            if (next != covered.end() && *next == a) {
+                 inGap = false;
+                 continue;
+             }
+@@ -451,16 +469,14 @@ void Analysis::run() {
+ 
+     for (int round = 0; round < 16; round++) {
+         std::set<uint32_t> tableWords;
+-        std::set<uint32_t> covered;
+-        for (auto& [e, f] : funcs) {
+-            covered.insert(f.insns.begin(), f.insns.end());
++        const std::vector<uint32_t> covered = this->covered();
++        for (auto& [e, f] : funcs)
+             for (auto& [pc, jt] : f.tables)
+                 for (size_t i = 0; i < jt.targets.size(); i++) tableWords.insert(jt.table + uint32_t(4 * i));
+-        }
+         std::set<uint32_t> consts, cands;
+         scanConstants(consts);
+         scanData(cands, tableWords);
+-        scanGaps(cands);
++        scanGaps(cands, covered);
+         cands.insert(consts.begin(), consts.end());
+         std::set<uint32_t> tableTargets;
+         for (auto& [e, f] : funcs)
+@@ -474,7 +490,7 @@ void Analysis::run() {
+             const Section* s = img_.find(c);
+             const bool boundary = (s && c == s->addr) || isPadding(prev) || isTerminator(prev) ||
+                                   (consts.count(c) && !tableTargets.count(c));
+-            if (!boundary && covered.count(c)) continue;
++            if (!boundary && std::binary_search(covered.begin(), covered.end(), c)) continue;
+             if (!boundary && flowOf(prev) != Flow::Call) continue;
+             if (!walk(c, nullptr, nullptr, true)) continue;
+             add(c);
+@@ -509,11 +525,7 @@ void Analysis::run() {
+     }
+ 
+     // Final bodies with the complete entry set (branches into other entries become tail calls).
+-    funcs.clear();
+-    for (uint32_t e : entries) {
+-        Function f;
+-        if (walk(e, &f, nullptr, false)) funcs[e] = std::move(f);
+-    }
++    walkAll();
+ 
+     for (auto& [e, f] : funcs)
+         for (auto& [pc, jt] : f.tables)
+@@ -546,11 +558,7 @@ bool Analysis::refine(const std::map<uint32_t, uint32_t>& bases, const std::set<
+     if (tableBases_.size() == n0 && entries.size() == e0) return false;
+     for (bool changed = true; changed;) {
+         changed = false;
+-        funcs.clear();
+-        for (uint32_t e : entries) {
+-            Function f;
+-            if (walk(e, &f, nullptr, false)) funcs[e] = std::move(f);
+-        }
++        walkAll();
+         for (auto& [e, f] : funcs)
+             for (auto& [pc, jt] : f.tables)
+                 for (uint32_t t : jt.targets)
+diff --git a/src/recompiler/analysis.h b/src/recompiler/analysis.h
+--- a/src/recompiler/analysis.h
++++ b/src/recompiler/analysis.h
+@@ -62,11 +62,13 @@ public:
+ private:
+     bool inText(uint32_t a) const;
+     bool inCode(uint32_t a) const;
+-    bool walk(uint32_t entry, Function* out, std::vector<uint32_t>* calls, bool limitToCode);
++    bool walk(uint32_t entry, Function* out, std::vector<uint32_t>* calls, bool limitToCode) const;
+     bool findJumpTable(uint32_t bctr, JumpTable& jt) const;
+     void scanConstants(std::set<uint32_t>& cands) const;
+     void scanData(std::set<uint32_t>& cands, const std::set<uint32_t>& tableWords) const;
+-    void scanGaps(std::set<uint32_t>& cands) const;
++    std::vector<uint32_t> covered() const;  // every instruction of a function, sorted
++    void scanGaps(std::set<uint32_t>& cands, const std::vector<uint32_t>& covered) const;
++    void walkAll();  // the bodies of all entries
+ 
+     const Image& img_;
+     const Config& cfg_;
+diff --git a/src/recompiler/emit.cpp b/src/recompiler/emit.cpp
+--- a/src/recompiler/emit.cpp
++++ b/src/recompiler/emit.cpp
+@@ -886,7 +886,8 @@ bool Emitter::write(const std::string& outDir, int files) {
+     return true;
+ }
+ 
+-bool Emitter::writeFile(const std::string& path, const std::string& text) {
++bool Emitter::writeFile(const std::string& path, const std::string& text) const {
++    if (sink) return sink(path.substr(path.rfind('/') + 1), text);
+     // Only rewrite when the content changes (keeps incremental builds fast).
+     {
+         std::ifstream in(path, std::ios::binary);
+diff --git a/src/recompiler/emit.h b/src/recompiler/emit.h
+--- a/src/recompiler/emit.h
++++ b/src/recompiler/emit.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <functional>
+ #include <string>
+ 
+ #include "analysis.h"
+@@ -19,12 +20,13 @@ public:
+         prog_.run();
+     }
+     bool write(const std::string& outDir, int files);
++    std::function<bool(const std::string& name, std::string text)> sink;  // takes the files in the place of outDir, if set
+     const flow::Program& program() const { return prog_; }
+ 
+ private:
+     std::string fn(u32 a) const;
+     void function(const Function& f, std::string& o, const std::string& name) const;
+-    static bool writeFile(const std::string& path, const std::string& text);
++    bool writeFile(const std::string& path, const std::string& text) const;
+ 
+     const Image& img_;
+     const Analysis& an_;
+diff --git a/src/recompiler/flow.cpp b/src/recompiler/flow.cpp
+--- a/src/recompiler/flow.cpp
++++ b/src/recompiler/flow.cpp
+@@ -5,6 +5,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ 
++#include "parallel.h"
+ #include "ppc.h"
+ 
+ using namespace ppc;
+@@ -601,7 +602,7 @@ bool single(const State& s, u32 r) { return s.f[r].k == FV::Single; }
+ 
+ }  // namespace
+ 
+-bool Program::interpret(FuncInfo& fi) {
++bool Program::interpret(FuncInfo& fi, bool alone) {
+     const size_t N = fi.nodes.size();
+     std::vector<u8> leader(N, 0);
+     leader[size_t(fi.entry)] = 1;
+@@ -911,9 +912,16 @@ bool Program::interpret(FuncInfo& fi) {
+     if (cfg_.restores.count(fi.f->entry)) clob = RegSet{};
+     // (both only grow over the rounds: while a callee is still unknown it counts as harmless)
+     const RegSet uc = fi.savedUse | use, cc = fi.savedClob | clob;
+-    const bool changed = uc != fi.savedUse || cc != fi.savedClob;
+-    fi.savedUse = uc;
+-    fi.savedClob = cc;
++    if (alone) {  // (its callers are looked at on other cores now)
++        fi.ownUse = uc;
++        fi.ownClob = cc;
++        return false;
++    }
++    const bool changed = cc != fi.savedClob;  // (the callers ask for nothing else)
++    if (changed) {
++        fi.savedUse = uc;
++        fi.savedClob = cc;
++    }
+     return changed;
+ }
+ 
+@@ -1080,22 +1088,25 @@ void Program::prepare() {
+         fi.hooked = cfg_.hooks.count(e) != 0;
+         // the DOL's own code (SDK, OS, sound driver) reaches hardware registers through pointers
+         fi.careful = e >= 0x80000000u;
+-        build(fi, f);
+-        readText(fi);
+     }
++    each([&](u32 e, FuncInfo& fi) {
++        build(fi, an_.funcs.at(e));
++        readText(fi);
++    });
++}
++
++void Program::each(const std::function<void(u32, FuncInfo&)>& work) {
++    std::vector<std::pair<const u32, FuncInfo>*> all;
++    for (auto& f : funcs_) all.push_back(&f);
++    parallel(all.size(), [&](size_t i) { work(all[i]->first, all[i]->second); });
+ }
+ 
+ // A function by itself (as if its callees restored everything): the callee-saved registers it
+ // does not put back, and the ones it reads from its caller. Compiled functions have neither.
+-RegSet Program::ownFailures(FuncInfo& fi, RegSet& reads) {
+-    const RegSet hook = fi.savedUse;
+-    interpret(fi);
+-    RegSet own = fi.savedClob;
+-    reads = fi.savedUse - RegSet{0x3FFFu, 0, 0, 0, 0} - hook;
+-    own.p = 0;  // (the second lanes of f14-f31 are only saved where paired singles are in use)
+-    fi.savedUse = hook;
+-    fi.savedClob = RegSet{};
+-    return own;
++void Program::ownFailures(FuncInfo& fi) {
++    interpret(fi, true);
++    fi.ownUse = fi.ownUse - RegSet{0x3FFFu, 0, 0, 0, 0} - fi.savedUse;
++    fi.ownClob.p = 0;  // (the second lanes of f14-f31 are only saved where paired singles are in use)
+ }
+ 
+ void Program::check(std::set<u32>& inside, std::map<u32, u32>& bases) {
+@@ -1107,10 +1118,9 @@ void Program::check(std::set<u32>& inside, std::map<u32, u32>& bases) {
+     for (auto& [e, fi] : funcs_)
+         for (const Node& n : fi.nodes)
+             if (n.k == NK::Tail && n.target != e) flowedInto.insert(n.target);
++    each([&](u32, FuncInfo& fi) { ownFailures(fi); });
+     for (auto& [e, fi] : funcs_) {
+-        RegSet reads;
+-        const RegSet own = ownFailures(fi, reads);
+-        if ((own.any() || reads.any()) && flowedInto.count(e) && !called_.count(e)) inside.insert(e);
++        if ((fi.ownClob.any() || fi.ownUse.any()) && flowedInto.count(e) && !called_.count(e)) inside.insert(e);
+         for (size_t i = 0; i < fi.nodes.size(); i++) {
+             if (fi.nodes[i].k != NK::DispTail || fi.nodes[i].conditional) continue;
+             for (size_t k = i; k-- > 0 && i - k < 12;) {  // the load of the target before it
+@@ -1135,9 +1145,9 @@ void Program::run() {
+ 
+     // Callee-saved registers: the functions that do not restore them by themselves, or read their
+     // caller's (listed; hand-written code)
++    each([&](u32, FuncInfo& fi) { ownFailures(fi); });
+     for (auto& [e, fi] : funcs_) {
+-        RegSet reads;
+-        const RegSet own = ownFailures(fi, reads);
++        const RegSet own = fi.ownClob, reads = fi.ownUse;
+         if (!own.any() && !reads.any()) continue;
+         auto nm = cfg_.names.find(e);
+         char b[240];
+@@ -1157,10 +1167,10 @@ void Program::run() {
+                 for (u32 c : callers[e]) work.insert(c);
+         }
+     }
+-    for (auto& [e, fi] : funcs_) {
++    each([&](u32, FuncInfo& fi) {
+         interpret(fi);
+         readText(fi);
+-    }
++    });
+     for (auto& [e, fi] : funcs_) {
+         for (const Node& n : fi.nodes) {
+             if (n.k == NK::Call || n.k == NK::Dispatch || n.k == NK::Tail || n.k == NK::DispTail)
+@@ -1243,7 +1253,7 @@ void Program::run() {
+             notes.push_back(b);
+         }
+     }
+-    snprintf(b, sizeof b, "registers: %d rounds, %zu calls expanded", rounds, inlinedCalls);
++    snprintf(b, sizeof b, "registers: %d rounds, %zu calls expanded", rounds, inlinedCalls.load());
+     notes.push_back(b);
+ }
+ 
+diff --git a/src/recompiler/flow.h b/src/recompiler/flow.h
+--- a/src/recompiler/flow.h
++++ b/src/recompiler/flow.h
+@@ -16,7 +16,9 @@
+ // The same interpretation tells the emitter what an address is made of (the stack, small data, a
+ // constant: hardware register, FIFO, ...) and which floating-point registers hold single values.
+ #pragma once
++#include <atomic>
+ #include <cstdint>
++#include <functional>
+ #include <map>
+ #include <set>
+ #include <string>
+@@ -127,6 +129,7 @@ struct FuncInfo {
+     RegSet written;
+     RegSet savedUse;         // callee-saved registers whose value at entry is read (not just saved)
+     RegSet savedClob;        // callee-saved registers not put back
++    RegSet ownUse, ownClob;  // what it does of both by itself, where that is a failure (Program::ownFailures)
+     RegSet savedFlush;       // callee-saved registers whose Ctx copy this function changes itself
+     RegSet clob;             // volatile registers that may change
+     RegSet in;               // volatile registers read before written
+@@ -168,7 +171,7 @@ public:
+     RegSet reloadSet(const FuncInfo& fi, const Node& n, const std::vector<Live>& live) const;
+ 
+     std::vector<std::string> notes;
+-    size_t inlinedCalls = 0;
++    std::atomic<size_t> inlinedCalls{0};
+ 
+     static RegSet scanUses(const std::string& s, RegSet& defs);
+ 
+@@ -176,10 +179,11 @@ private:
+     void build(FuncInfo& fi, const Function& f);
+     void addBody(FuncInfo& fi, const Function& f);
+     bool inlineBody(u32 entry, std::vector<u32>& pcs) const;
+-    bool interpret(FuncInfo& fi);
++    bool interpret(FuncInfo& fi, bool alone = false);
+     void readText(FuncInfo& fi);
+     void prepare();
+-    RegSet ownFailures(FuncInfo& fi, RegSet& reads);
++    void each(const std::function<void(u32, FuncInfo&)>& work);  // for every function, on all cores
++    void ownFailures(FuncInfo& fi);
+ 
+     const Image& img_;
+     const Analysis& an_;
+diff --git a/src/recompiler/parallel.h b/src/recompiler/parallel.h
+new file mode 100644
+--- /dev/null
++++ b/src/recompiler/parallel.h
+@@ -0,0 +1,25 @@
++// Work on all cores.
++#pragma once
++#include <algorithm>
++#include <atomic>
++#include <cstddef>
++#include <system_error>
++#include <thread>
++#include <vector>
++
++// work(i) for every i below n, in no particular order.
++template <class Work>
++void parallel(size_t n, const Work& work) {
++    std::atomic<size_t> next{0};
++    auto some = [&] {
++        for (size_t i; (i = next.fetch_add(16)) < n;)
++            for (size_t k = i; k < std::min(i + 16, n); k++) work(k);
++    };
++    std::vector<std::thread> others;
++    try {
++        for (unsigned i = 1; i < std::min(std::thread::hardware_concurrency(), 16u); i++) others.emplace_back(some);
++    } catch (const std::system_error&) {  // (then there are fewer)
++    }
++    some();
++    for (auto& t : others) t.join();
++}
+diff --git a/src/runtime/ctx.h b/src/runtime/ctx.h
+--- a/src/runtime/ctx.h
++++ b/src/runtime/ctx.h
+@@ -18,9 +18,9 @@
+ #include "sjlj.h"
+ 
+ // Guest memory mapped directly where the recompiled code reads it, VM pages included (vm.cpp):
+-// Linux on x86-64, where a 4 KiB page of MEM1 can be mapped anywhere at any time. Windows maps
++// Linux, where a 4 KiB page of MEM1 can be mapped anywhere at any time (kernels with larger pages: R2_NO_FASTMEM). Windows maps
+ // sections in 64 KiB steps and macOS has 16 KiB pages: there the VM region keeps a software TLB.
+-#if defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__) && !defined(R2_NO_FASTMEM)
++#if defined(__linux__) && (defined(__x86_64__) || defined(__aarch64__)) && !defined(__ANDROID__) && !defined(R2_NO_FASTMEM)
+ #define R2_FASTMEM 1
+ #else
+ #define R2_FASTMEM 0
+@@ -61,6 +61,7 @@ extern u8* g_vmWrite[kVmLen >> 12];  // host page for writes (null: walk, set C,
+ u8* vmMiss(u32 a, bool write);       // may run the game's page fault handler
+ extern int g_vmFaults;               // page faults being handled (the game's pager runs)
+ #if R2_FASTMEM
++extern bool g_pipeHeld;              // the gather pipe stays as it is (hw/gx_fifo.cpp)
+ void vmFault(u32 a, bool write);     // recompiled code touched a page that is not mapped (SIGSEGV)
+ #endif
+ inline bool isVm(u32 a) { return a - kVmStart < kVmLen; }
+diff --git a/src/runtime/disc_reader.cpp b/src/runtime/disc_reader.cpp
+--- a/src/runtime/disc_reader.cpp
++++ b/src/runtime/disc_reader.cpp
+@@ -10,7 +10,7 @@
+ // then in memory), and if the bytes are still not in when the emulated transfer ends, the drive
+ // finishes later, as a real drive with a slow seek would: the game keeps running meanwhile.
+ //
+-// Cache: 64 KiB blocks of the disc, the least recently used dropped past 32 MiB. Every read of
++// Cache: 64 KiB blocks of the disc, the least recently used dropped past 8 MiB. Every read of
+ // the image (this thread's, the boot's synchronous ones) holds s_imageMu: the image keeps a file
+ // position and RVZ keeps decoded groups.
+ #include <algorithm>
+@@ -27,6 +27,7 @@
+ 
+ #include "../common/disc_image.h"
+ #include "runtime.h"
++#include "../../../src/pages.h"
+ 
+ namespace rt {
+ 
+@@ -34,7 +35,7 @@ namespace {
+ 
+ constexpr u64 kBlock = 64 * 1024;
+ constexpr u64 kAhead = 512 * 1024;       // read past each read the game makes
+-constexpr size_t kMaxBlocks = 512;       // 32 MiB
++constexpr size_t kMaxBlocks = 128;       // 8 MiB: the system remembers the file as well
+ constexpr u64 kMaxRun = 64;              // blocks in one read of the image (4 MiB)
+ constexpr size_t kMaxAheadWants = 16;    // older read-ahead requests are dropped past this
+ 
+@@ -58,6 +59,7 @@ std::deque<Want> s_wants;
+ u64 s_useClock = 0;
+ u64 s_readFirst = 1, s_readLast = 0;  // blocks being read now (empty when first > last)
+ u64 s_badFirst = 1, s_badLast = 0;    // blocks the image could not give
++u64 s_dueFirst = 1, s_dueLast = 0;    // blocks of the transfer the game has started and not taken yet
+ bool s_started = false;
+ 
+ u64 lastBlock() { return (s_image->size() - 1) / kBlock; }
+@@ -79,11 +81,14 @@ bool requested(u64 first, u64 last) {  // asked for or being read
+     return false;
+ }
+ 
++// (what is due stays, however much it is: a transfer waits until all of it is in)
+ void evict() {
+     while (s_cache.size() > kMaxBlocks) {
+-        auto oldest = s_cache.begin();
++        auto oldest = s_cache.end();
+         for (auto it = s_cache.begin(); it != s_cache.end(); ++it)
+-            if (it->second.used < oldest->second.used) oldest = it;
++            if (!overlaps(it->first, it->first, s_dueFirst, s_dueLast) && (oldest == s_cache.end() || it->second.used < oldest->second.used))
++                oldest = it;
++        if (oldest == s_cache.end()) return;
+         s_cache.erase(oldest);
+     }
+ }
+@@ -237,6 +242,7 @@ bool discOpen(const std::string& path) {
+ }
+ 
+ bool discRead(u64 off, void* dst, u32 len) {
++    pages::will_write(dst, len);  // (a system call may write there)
+     std::lock_guard ilk(s_imageMu);
+     return s_image && s_image->read(off, dst, len);
+ }
+@@ -249,6 +255,7 @@ void discPrefetch(u64 off, u32 len) {
+         std::thread(readerThread).detach();
+     }
+     const u64 first = off / kBlock, last = (off + len - 1) / kBlock, end = lastBlock();
++    s_dueFirst = first, s_dueLast = last;
+     if (!covered(first, last)) s_wants.push_front({first, last, true});
+     const u64 aheadFirst = last + 1, aheadLast = std::min(end, (off + len + kAhead - 1) / kBlock);
+     if (aheadFirst <= aheadLast && !covered(aheadFirst, aheadLast)) {
+@@ -280,6 +287,7 @@ DiscData discTake(u64 off, void* dst, u32 len) {
+             return discRead(off, dst, len) ? DiscData::Ready : DiscData::Failed;
+         }
+         if (!requested(first, last)) {  // (a save state loaded with a read under way)
++            s_dueFirst = first, s_dueLast = last;
+             s_wants.push_front({first, last, true});
+             if (!s_started) {
+                 s_started = true;
+@@ -300,6 +308,8 @@ DiscData discTake(u64 off, void* dst, u32 len) {
+         out += take;
+         pos += take;
+     }
++    s_dueFirst = 1, s_dueLast = 0;
++    evict();
+     return DiscData::Ready;
+ }
+ 
+diff --git a/src/runtime/events.cpp b/src/runtime/events.cpp
+--- a/src/runtime/events.cpp
++++ b/src/runtime/events.cpp
+@@ -21,6 +21,8 @@
+ #include <thread>
+ 
+ #include "runtime.h"
++#include "../../../src/gp.h"
++#include "../../../src/trace.h"
+ 
+ namespace rt {
+ 
+@@ -134,7 +136,12 @@ void timerThread() {
+             continue;
+         }
+         const u64 waitUs = (e - now) * 1000000 / kTbClock;
++#if defined(__linux__)
++        // (its timers are within a tenth of a millisecond; to spin for the rest took an eighth of a core)
++        if (waitUs > 20) sleepUs(waitUs, true);
++#else
+         if (waitUs > 300) sleepUs(waitUs - 150, true);  // wake a little early, then spin
++#endif
+         else
+             while (tbNow() < e && s_earliest.load() == e) cpuRelax();
+     }
+@@ -210,11 +217,14 @@ u64 g_idleWaits = 0;  // R2_GX_LOG statistics
+ void idleWait(Ctx& c, u32 pc) {
+     pipeSync();
+     if (!g_irqPending && !g_irqLine) {
++        gp::kick();
++        mark(MARK_GAME_IDLE, 0);
+         g_idleWaits++;
+         // The timer thread signals when an event is due; the timeout only bounds a missed wake.
+         const u64 t0 = tbNow();
+         waitGuest(4);
+         g_idleTb += tbNow() - t0;  // (the session log's "game thread busy")
++        mark(MARK_GAME_BUSY, 0);
+     }
+     poll(c, pc);
+ }
+diff --git a/src/runtime/gen.h b/src/runtime/gen.h
+--- a/src/runtime/gen.h
++++ b/src/runtime/gen.h
+@@ -7,6 +7,8 @@
+ //   ldA / stA   unknown
+ //   ldC / stC   unknown, in the DOL's own code (SDK, OS, sound driver), which reaches hardware
+ //               registers through pointers
++//   ldN / stN   unknown, in one of the DOL's functions that was never seen to do that (maker/config/registers.txt): should it
++//               after all, the access faults and is done by hand (memory.cpp), as one of the game's own code would be
+ // ea is a 64-bit offset from the guest base m (a base register plus a displacement; guest
+ // addresses do not wrap around at 4 GiB in valid code).
+ //
+@@ -18,6 +20,10 @@
+ 
+ #define R2_AI [[clang::always_inline]] inline
+ 
++#ifdef R2_NO_TRACE
++#define g_trace false   // the functions do not report themselves (R2_LOGFN, the profiler's names)
++#endif
++
+ namespace rt {
+ 
+ // --- addresses --------------------------------------------------------------------------------
+@@ -71,6 +77,12 @@ R2_AI void stD64(u8* m, u64 ea, u64 v) {
+ u64 ldSlow(u32 a, int size);
+ void stSlow(u32 a, u64 v, int size);
+ 
++// (the write-gather pipe, below: quantized stores to it come through stC with a constant address)
++R2_AI void gp8(u32 v);
++R2_AI void gp16(u32 v);
++R2_AI void gp32(u32 v);
++R2_AI void gp64(u64 v);
++
+ #if R2_FASTMEM
+ #define R2_MEM(n, T)                                                              \
+     R2_AI T ldA##n(const u8* m, u64 ea) { return ldD##n(m, ea); }                 \
+@@ -82,8 +94,16 @@ void stSlow(u32 a, u64 v, int size);
+         return ldD##n(m, ea);                                                     \
+     }                                                                             \
+     R2_AI void stC##n(u8* m, u64 ea, T v) {                                       \
++        if (__builtin_constant_p(ea) && u32(ea) == 0xCC008000u) return gp##n(v);  \
+         if (isIo(u32(ea))) [[unlikely]] return stSlow(u32(ea), v, n / 8);         \
+         stD##n(m, ea, v);                                                         \
++    }                                                                             \
++    R2_AI T ldN##n(const u8* m, u64 ea) {                                         \
++        return __builtin_constant_p(ea) ? ldC##n(m, ea) : ldD##n(m, ea);          \
++    }                                                                             \
++    R2_AI void stN##n(u8* m, u64 ea, T v) {                                       \
++        if (__builtin_constant_p(ea)) return stC##n(m, ea, v);                    \
++        stD##n(m, ea, v);                                                         \
+     }
+ #else
+ // (an access that crosses a page goes the slow way: its halves may be in different frames)
+@@ -110,7 +130,9 @@ void stSlow(u32 a, u64 v, int size);
+         stSlow(u32(ea), v, n / 8);                                                \
+     }                                                                             \
+     R2_AI T ldC##n(const u8* m, u64 ea) { return ldA##n(m, ea); }                 \
+-    R2_AI void stC##n(u8* m, u64 ea, T v) { stA##n(m, ea, v); }
++    R2_AI void stC##n(u8* m, u64 ea, T v) { stA##n(m, ea, v); }                   \
++    R2_AI T ldN##n(const u8* m, u64 ea) { return ldA##n(m, ea); }                 \
++    R2_AI void stN##n(u8* m, u64 ea, T v) { stA##n(m, ea, v); }
+ R2_AI void stP8(u8* p, u32 v) { *p = u8(v); }
+ R2_AI void stP16(u8* p, u32 v) { rawSt<u16>(p, __builtin_bswap16(u16(v))); }
+ R2_AI void stP32(u8* p, u32 v) { rawSt<u32>(p, __builtin_bswap32(v)); }
+@@ -248,6 +270,7 @@ R2_PSQ(D)
+ R2_PSQ(A)
+ R2_PSQ(V)
+ R2_PSQ(C)
++R2_PSQ(N)
+ #undef R2_PSQ
+ // GQR0 is the plain float format in every compiled function: psq_l / psq_st through it do not
+ // look (a write of anything else to it stops the program)
+diff --git a/src/runtime/gfx/menu.cpp b/src/runtime/gfx/menu.cpp
+--- a/src/runtime/gfx/menu.cpp
++++ b/src/runtime/gfx/menu.cpp
+@@ -1370,102 +1370,19 @@ void pageGame(settings::Settings& s) {
+     }
+ }
+ 
++// (the screen has one size here, and starlet has none of Aurora's other choices)
+ void pageDisplay(settings::Settings& s) {
+-    heading("SCREEN");
+-    {
+-        bool full = settings::fullscreenNow();  // (RecompLauncher's Big Picture: fullscreen for the session)
+-        if (toggleRow("Fullscreen", full, "Also F11 or Alt+Enter.")) {
+-            s.fullscreen = full;
+-            s.fullscreenSession = false;
+-            s_changed = s_display = true;
+-        }
+-    }
+-    if (enumRow("Internal resolution", s.resolution, settings::resolutionName,
+-                "What the game renders at. Window size follows the window; 4K renders 2160 lines whatever the window "
+-                "size. 5K and 8K render more lines than most screens show and shrink the picture to fit (supersampling): "
+-                "for strong graphics cards only."))
+-        s_changed = s_display = true;
+-    {
+-        // MSAA: Aurora sets it up when it starts (WebGPU has 1 or 4 samples only)
+-        static const int startMsaa = s.msaa;  // (what this session runs with)
+-        const bool sel = rowBegin("Anti-aliasing", s.msaa != startMsaa
+-                                                       ? "Smooths the edges of 3D objects (4x MSAA). TAKES EFFECT AT THE NEXT START."
+-                                                       : "Smooths the edges of 3D objects (4x MSAA). Takes effect at the next start.");
+-        const int cur = s.msaa >= 4 ? 1 : 0;
+-        const char* text = cur ? (startMsaa >= 4 ? "4x MSAA" : "4x MSAA (NEXT START)") : (startMsaa >= 4 ? "OFF (NEXT START)" : "OFF");
+-        const int next = choiceStep(cur, 2, selector("msaa", text, cur > 0, cur < 1, sel), sel);
+-        if (next != cur) {
+-            s.msaa = next ? 4 : 1;
+-            s_changed = true;
+-        }
+-    }
+-    {
+-        static const int kLevels[] = {1, 2, 4, 8, 16};
+-        static const char* const kNames[] = {"OFF", "2x", "4x", "8x", "16x"};
+-        const bool sel = rowBegin("Anisotropic filtering",
+-                                  "Keeps textures sharp at steep angles (the ground ahead, the Death Star's surface). "
+-                                  "Off: only where the game asks for it.");
+-        int cur = 0;
+-        while (cur < 4 && kLevels[cur] < s.anisotropy) cur++;
+-        const int next = choiceStep(cur, 5, selector("aniso", kNames[cur], cur > 0, cur < 4, sel), sel);
+-        if (next != cur) {
+-            s.anisotropy = kLevels[next];
+-            s_changed = s_display = true;
+-        }
+-    }
+-    if (enumRow("Aspect ratio", s.aspect, settings::aspectName,
+-                "Widescreen widens the 3D view and fills the screen in cutscenes. Match window goes up to 52:9 "
+-                "(three screens side by side); a wider window gets bars at the sides."))
+-        s_changed = s_display = true;
+-    if (toggleRow("Cinematic bars", s.cinemaBars,
+-                  "Widescreen: cutscenes, the opening crawl and the credits keep their 2.1:1 cinema frame with black bars "
+-                  "instead of filling the screen."))
+-        s_changed = s_display = true;
+-    if (toggleRow("HUD at screen edges", s.hudEdges,
+-                  "Widescreen: the flight HUD sits at the edges of the screen (on three screens side by side, of the "
+-                  "middle one)."))
+-        s_changed = true;
+-    if (toggleRow("Fill menu backgrounds", s.tileMenus,
+-                  "Widescreen: the menus' panel backgrounds repeat into the sides of the screen."))
+-        s_changed = true;
+-    if (toggleRow("Dither pattern", s.gameDither,
+-                  "The game blends a dither pattern over the picture, made for the GameCube's 640x480. At higher "
+-                  "resolutions it shows as a grid (Hoth's sky). Off, like Dolphin's \"Disable Dithering\" code."))
+-        s_changed = true;
+     heading("PERFORMANCE");
+-    if (fpsRow("Frame rate", s.fps, "Above 60 the game runs more frames per second at its normal speed."))
++    if (fpsRow("Frame rate", s.fps,
++               "60 FPS: 60 frames per second where this device can keep them up, 30 elsewhere. 30 FPS: always 30, which looks "
++               "the same everywhere and uses less battery."))
+         s_changed = s_display = true;
+-    {
+-        std::string help = "Shows each frame in step with your display's refresh: no tearing, a little more input lag. "
+-                           "Best with the frame rate at your display's refresh rate";
+-        const int hz = displayRefreshHz();
+-        help += hz > 0 ? " (this display: " + std::to_string(hz) + " Hz)." : ".";
+-        if (hz > 0 && s.vsync && s.fps > hz + 1)
+-            help += " WITH V-SYNC ON THE GAME RUNS AT " + std::to_string(hz) + " FRAMES A SECOND.";
+-        if (toggleRow("V-Sync", s.vsync, help.c_str())) s_changed = s_display = true;
+-    }
+     if (toggleRow("Show frame rate", s.showFps, "Frames per second in the top-left corner.")) s_changed = true;
+-    if (toggleRow("Prepare shaders at start", s.precompileShaders,
+-                  s_launcher ? "Before the game starts, compiles every shader it has used on this device (PREPARING "
+-                               "SHADERS). Off: the game starts at once and objects may pop in while their shaders compile."
+-                             : "Before the game starts, compiles every shader it has used on this device (PREPARING "
+-                               "SHADERS). Off: the game starts at once and objects may pop in while their shaders "
+-                               "compile. From the next start."))
++    heading("PICTURE");
++    if (toggleRow("Dither pattern", s.gameDither,
++                  "The game blends a dither pattern over the picture, made for the GameCube's 640x480. Off, like Dolphin's "
++                  "\"Disable Dithering\" code."))
+         s_changed = true;
+-    if (toggleRow("Ubershaders", s.ubershaders,
+-                  "A shader seen for the first time is drawn with a generic one while it compiles: no pop-in, but more "
+-                  "GPU work."))
+-        s_changed = s_display = true;
+-    if (cpuspeed::available()) {  // (SteamOS)
+-        const std::string help = "SteamOS keeps the CPU near its base clock unless a game asks for more, and the busiest "
+-                                 "missions then drop below 60 fps on a Steam Deck. On: the CPU at full speed while the game "
+-                                 "runs, as it was when the game quits. Uses more battery. Now: " +
+-                                 cpuspeed::statusText() + ".";
+-        if (toggleRow("Full CPU speed", s.fullCpuSpeed, help.c_str())) {
+-            cpuspeed::apply(s.fullCpuSpeed);
+-            s_changed = true;
+-        }
+-    }
+ }
+ 
+ void pageGameplay(settings::Settings& s) {
+diff --git a/src/runtime/hle_game.cpp b/src/runtime/hle_game.cpp
+--- a/src/runtime/hle_game.cpp
++++ b/src/runtime/hle_game.cpp
+@@ -7,6 +7,8 @@
+ #include "settings.h"
+ #include "hw/gx_fifo.h"
+ 
++#include "../../../src/pace.h"
++#include "../../../src/trace.h"
+ #include <algorithm>
+ #include <atomic>
+ #include <cmath>
+@@ -27,9 +29,11 @@ namespace rt {
+ // higher retrace rate (settings fps) it would keep stepping 1/59.94 s per frame and run fast,
+ // so there the delta is the real time since the previous frame.
+ static void frameDelta(Ctx& c) {
++    // (the loading loops' extra updates are no frames of their own)
++    if (c.lr == GA(0x7FC02D04u) && !cinematicSkip()) pace::begin_frame(c);
++    mark(MARK_GAME_GO, (c.lr >> 2) & 0xFFFF);
+     ORIG(GameFrameDelta)(c);
+     const double hz = viRate();
+-    if (hz < 60.5) return;  // 59.94 Hz: the game's own measure
+     // Real time rather than retraces: those can fire late when the host is busy, which would
+     // run the game a few percent slow. Capped like the game's own measure (1/29.97 s), e.g.
+     // after a load; no real lower bound, or short frames (two updates in one, as loading
+@@ -39,7 +43,8 @@ static void frameDelta(Ctx& c) {
+     const double dt = lastTb ? double(tb - lastTb) / double(kTbClock) : 1.0 / hz;
+     lastTb = tb;
+     // (without the timer's jitter while the game holds its rate: pacing.cpp)
+-    c.f[1] = c.ps1[1] = rsingle(std::clamp(pacing::frameStep(dt, hz), 0.00025, 1.0 / 29.97));
++    // (the game's own measure is the mean of the last pictures' times: it lags behind a change of rate)
++    c.f[1] = c.ps1[1] = rsingle(hz < 60.5 ? pace::step(dt) : std::clamp(pacing::frameStep(dt, hz), 0.00025, 1.0 / 29.97));
+ }
+ 
+ // The player's craft (0x7FDEFE14 in missions), or 0 when that pointer holds something else:
+@@ -326,7 +331,7 @@ void hle_GameFrameDelta(Ctx& c) {
+     const bool wantBootSkip =
+         !s_bootSkipStopped && ((((s.skipLogos || skipBootOnce) && inBoot) || (inPreIntroLoad && s.fastDisc)));
+     bootSkipFor = s_bootSkipping ? bootSkipFor + real : 0;
+-    if (s_bootSkipping && bootSkipFor > kSkipMaxSeconds && inBoot) {
++    if (s_bootSkipping && bootSkipFor > (envFlag("H700_LONG_BOOT") ? 50.0 : kSkipMaxSeconds) && inBoot) {
+         s_bootSkipStopped = true;
+         logf("skip", "boot skip stopped after %.0f s (a memory card question waiting for an answer?): normal speed", bootSkipFor);
+     }
+@@ -469,6 +474,18 @@ void hle_GameFrameDelta(Ctx& c) {
+         else if (cinematic || s_skip) phase = Phase::Cutscene;
+         else if (gameState == 3) phase = Phase::FrontEnd;
+         else if (craft) phase = Phase::Flying;
++        if (static const bool phaseLog = envFlag("R2_FLIGHT_LOG"); phaseLog) {
++            static Phase prior = Phase::None;
++            static int priorFlight = -1;
++            const int flight = phase == Phase::Flying && flyingFrames >= 10 && inPlay;
++            if (prior != phase || priorFlight != flight) {
++                const char* state = phase == Phase::Cutscene ? "scene" : phase == Phase::Flying ? "flight" : phase == Phase::Paused ? "pause"
++                                  : phase == Phase::FrontEnd ? "menu" : "load";
++                logf("h7phase", "%s control=%d flightFrames=%d", state, flight, flyingFrames);
++                prior = phase;
++                priorFlight = flight;
++            }
++        }
+         discord::gameFrame(phase);
+         s_playerFlying.store(phase == Phase::Flying, std::memory_order_relaxed);
+     }
+@@ -1489,6 +1506,17 @@ constexpr u32 kRetryNote = kPortScratch + 0x7F0, kRetryMagic = 0x52545259;
+ }  // namespace
+ 
+ void hle_MissionStart(Ctx& c) {
++    // Tests only (R2_LAB_BATTLE=<number>): start a mission through the game's own MissionStart. No profile,
++    // unlock, script, life or difficulty changes.
++    if (const char* level = getenv("R2_LAB_BATTLE")) {
++        const u32 chosen = !strcmp(level, "endor") ? 9u : !strcmp(level, "hoth") ? 3u : u32(atoi(level));
++        const u32 mode = rd32(GA(0x7FDE8254u)), prior = rd32(GA(0x7FDE8258u));
++        if (mode == 3 && prior == 1 && s_retryStart < 0) {
++            wr32(GA(0x7FDE8258u), chosen);
++            wr32(GA(0x7FDE825Cu), 0);
++        }
++        logf("h7phase", "mission %s: mode %u, was %u, now %u", level, mode, prior, rd32(GA(0x7FDE8258u)));
++    }
+     if (s_retryStart >= 0 && rd32(GA(0x7FDE8254u)) == 3) {
+         wr32(GA(0x7FDE825Cu), u32(s_retryStart));
+         logf("game", "retry mission: mission %u starts again (start point %u)", rd32(GA(0x7FDE8258u)), u32(s_retryStart));
+diff --git a/src/runtime/hw/gx_fifo.cpp b/src/runtime/hw/gx_fifo.cpp
+--- a/src/runtime/hw/gx_fifo.cpp
++++ b/src/runtime/hw/gx_fifo.cpp
+@@ -5,7 +5,9 @@
+ // (CP base/end/read/write pointers) when reading is enabled; while the two are linked (CP_CR
+ // GP link, the normal immediate mode) its write pointer follows the PI's. Display lists are
+ // recorded by pointing the PI FIFO at a buffer with the link off, and executed later through
+-// CALL_DL. The GPU is infinitely fast here: commands run as soon as they are complete.
++// CALL_DL. Fetching is instant here: whatever the command processor may read goes to the GP
++// thread at once (src/gp.h). That thread runs it in its own time and reports draw dones and
++// tokens back; nothing is parsed here.
+ //
+ // The gather pipe collects up to kPipe bytes before they go on (the recompiled code stores into it
+ // directly, gen.h gp32): everything that could tell the difference - hardware register accesses,
+@@ -18,13 +20,13 @@
+ #include <vector>
+ 
+ #include "../runtime.h"
++#include "../../../../src/gp.h"
++#include "../../../../src/trace.h"
+ 
+ namespace rt {
+ namespace {
+ 
+ GxStats s_stats;
+-GxSink s_sink = nullptr;
+-void (*s_syncHook)() = nullptr;  // the renderer catches up (the CPU looks at the GP's progress)
+ bool s_log = false;
+ bool s_wrapLog = false;  // R2_FIFO_WRAP_LOG: CPU FIFO wraps, and display list buffers that overflowed
+ 
+@@ -41,14 +43,7 @@ constexpr u32 s_piWrap = 0x04000000u;
+ u16 s_cpReg[0x40] = {};  // raw 16-bit registers 0x00..0x7E
+ u32 s_cpBase = 0, s_cpEnd = 0, s_cpWp = 0, s_cpRp = 0, s_cpHi = 0, s_cpLo = 0, s_cpBp = 0;
+ u16 s_cpCr = 0;
+-std::vector<u8> s_cmd;  // bytes of an incomplete command read from the CP FIFO
+-
+-GxSizer s_sizer;  // command lengths
+-
+-void runDisplayList(u32 addr, u32 size);
+-
+-int s_cmdLog = 0;     // R2_FIFO_LOG=2: every command (first 16 bytes) once the GP FIFO has moved
+-int s_gpFifoSets = 0;  // GP FIFO base writes (GXSetGPFifo)
++int s_cmdLog = 0;     // R2_FIFO_LOG=3: with where the game sets the pointers from
+ 
+ std::string hexBytes(const u8* p, size_t n) {
+     std::string s;
+@@ -57,89 +52,6 @@ std::string hexBytes(const u8* p, size_t n) {
+     return s;
+ }
+ 
+-void unknownCommand(const u8* p, size_t pos, size_t size, bool dl) {
+-    if (s_stats.unknown++ >= 16) return;
+-    const size_t from = pos > 64 ? pos - 64 : 0;
+-    logf("gx", "unknown FIFO opcode %02X (%s); VCD %08X/%08X; before it: %s| then: %s", p[pos], dl ? "display list" : "FIFO", s_sizer.vcdLo,
+-         s_sizer.vcdHi, hexBytes(p + from, pos - from).c_str(), hexBytes(p + pos, size - pos < 16 ? size - pos : 16).c_str());
+-}
+-
+-// The complete commands in [p, p + size); returns how many bytes they take. The renderer gets
+-// them in runs as they lie in memory, display list contents inline (not the CALL_DL), the ones
+-// the CPU waits on alone (gxSyncReg).
+-size_t runCommands(const u8* p, size_t size, bool dl) {
+-    size_t pos = 0, run = 0;  // [run, pos): not handed over yet
+-    const auto handOver = [&](size_t end) {
+-        if (end > run && s_sink) s_sink(p + run, u32(end - run));
+-        run = end;
+-    };
+-    while (pos < size) {
+-        const u8 op = p[pos];
+-        const size_t len = s_sizer.length(p + pos, size - pos);
+-        if (!len || pos + len > size) break;
+-        if (s_cmdLog >= 2 && s_gpFifoSets >= 2 && op) [[unlikely]]
+-            logf("cmd", "%s%s(len %zu)", dl ? "DL " : "", hexBytes(p + pos, len < 16 ? len : 16).c_str(), len);
+-        if (op >= 0x80) {
+-            if (op >= 0xC0) [[unlikely]] {
+-                handOver(pos);
+-                unknownCommand(p, pos, size, dl);
+-                run = pos + len;
+-            }
+-            s_stats.draws++;
+-            s_stats.vertices += gxBe16(p + pos + 1);
+-        } else {
+-            switch (op) {
+-            case 0x00: case 0x48: break;
+-            case 0x08:
+-                s_stats.cp++;
+-                s_sizer.cp(p[pos + 1], gxBe32(p + pos + 2));
+-                break;
+-            case 0x10: case 0x20: case 0x28: case 0x30: case 0x38: s_stats.xf++; break;
+-            case 0x40: {
+-                s_stats.dl++;
+-                const u32 a = gxBe32(p + pos + 1), n = gxBe32(p + pos + 5);
+-                if (s_cmdLog >= 2 && s_gpFifoSets >= 2) logf("gx", "call display list %08X size %X", a, n);
+-                handOver(pos);
+-                run = pos + len;
+-                if (!dl) runDisplayList(a, n);
+-                break;
+-            }
+-            case 0x61: {
+-                s_stats.bp++;
+-                const u8 reg = p[pos + 1];
+-                if (!gxSyncReg(reg)) break;
+-                const u32 v = gxBe32(p + pos + 1);
+-                handOver(pos);
+-                if (s_log) logf("gx", "BP %02X = %06X%s", reg, v & 0xFFFFFF, dl ? " (display list)" : "");
+-                if (reg == 0x45 && (v & 2)) peFinish();
+-                else if (reg == 0x47) peToken(u16(v), true);
+-                else if (reg == 0x48) peToken(u16(v), false);
+-                handOver(pos + len);
+-                break;
+-            }
+-            default:
+-                handOver(pos);
+-                unknownCommand(p, pos, size, dl);
+-                run = pos + len;
+-                break;
+-            }
+-        }
+-        pos += len;
+-    }
+-    handOver(pos);
+-    return pos;
+-}
+-
+-// Commands in a display list run with the current CP state.
+-void runDisplayList(u32 addr, u32 size) {
+-    const u8* base = physPtr(addr, size);
+-    if (!base) {
+-        logf("gx", "display list outside memory: %08X size %X", addr, size);
+-        return;
+-    }
+-    runCommands(base, size, true);
+-}
+-
+ // CP_CR bits
+ constexpr u16 CR_READ = 1 << 0, CR_BP = 1 << 1, CR_OVFINT = 1 << 2, CR_UNFINT = 1 << 3, CR_LINK = 1 << 4,
+               CR_BPINT = 1 << 5;
+@@ -162,7 +74,7 @@ void cpUpdateIrq() {
+     piSetIrq(PI_CP, on);
+ }
+ 
+-// Feed the bytes between the CP read and write pointers to the command splitter. With the
++// Send the bytes between the CP read and write pointers to the GP thread. With the
+ // breakpoint enabled the GP stops when its read pointer reaches it (the game keeps one trailing
+ // its own write pointer and moves it from the breakpoint interrupt).
+ void cpRun() {
+@@ -171,7 +83,10 @@ void cpRun() {
+     int guard = 0;
+     while (s_cpRp != s_cpWp && guard++ < 1000000) {
+         if ((s_cpCr & CR_BP) && s_cpRp == s_cpBp) {
+-            if (!s_bpHit) {
++            // The interrupt comes once everything before the breakpoint has been run: the game takes it
++            // for the end of a frame and uses that frame's memory again.
++            if (!s_bpHit && gp::reached()) {
++                mark(MARK_GAME_HIT, 1);
+                 s_bpHit = true;
+                 cpUpdateIrq();
+             }
+@@ -187,22 +102,29 @@ void cpRun() {
+             s_cpRp = s_cpWp;
+             break;
+         }
+-        s_cmd.insert(s_cmd.end(), src, src + n);
++        if (n >= 4096) mark(MARK_GAME_SENT, n >> 5);
++        gp::send(src, n);
+         s_cpRp += n;
+         if (s_cpRp >= s_cpEnd + 32) s_cpRp = s_cpBase;
+     }
+-    const size_t used = runCommands(s_cmd.data(), s_cmd.size(), false);
+-    s_cmd.erase(s_cmd.begin(), s_cmd.begin() + ptrdiff_t(used));
+     cpUpdateIrq();
+ }
+ 
++}  // namespace
++void gxReached() {
++    if (!s_bpHit && (s_cpCr & CR_BP) && (s_cpCr & CR_READ) && s_cpRp == s_cpBp && gp::idle()) {
++        mark(MARK_GAME_HIT, 2);
++        s_bpHit = true;
++        cpUpdateIrq();
++    }
++}
++namespace {
++
+ u32 regPair(u32 lo, u32 hi) { return (u32(s_cpReg[hi / 2] & 0x3FF) << 16) | s_cpReg[lo / 2]; }
+ 
+ }  // namespace
+ 
+ GxStats& gxStats() { return s_stats; }
+-void gxSetSink(GxSink sink) { s_sink = sink; }
+-void gxSetSyncHook(void (*hook)()) { s_syncHook = hook; }
+ void gxInit() {
+     s_log = envFlag("R2_GX_LOG");
+     s_wrapLog = envFlag("R2_FIFO_WRAP_LOG");
+@@ -216,8 +138,15 @@ alignas(64) u8 g_pipeBuf[kPipe + 64];
+ u8* g_pipe = g_pipeBuf;
+ u8* g_pipeEnd = g_pipeBuf + kPipe;
+ 
++// A page fault interrupts the recompiled code anywhere, also where it has the pipe's place in a register
++// and reads what it is about to write there. The game's pager then runs, and its first access to a
++// register would move what the pipe holds; the code went on at the old place, and the GP read bursts
++// twice (Rogue Leader froze in flight, once in an hour). Until the pager is through, all of it stays.
++bool g_pipeHeld = false;
++
+ // The complete bursts in the buffer go to the CPU FIFO; what is left of the last one stays.
+ void pipeSync() {
++    if (g_pipeHeld) return;
+     const u32 have = u32(g_pipe - g_pipeBuf), n = have & ~31u;
+     if (!n) return;
+     s_stats.bytes += n;
+@@ -278,6 +207,7 @@ void gxFifoWrite(u32 v, int size) {
+ }
+ 
+ void gxFlushGatherPipe() {
++    if (g_pipeHeld) return;
+     pipeSync();
+     const u32 have = u32(g_pipe - g_pipeBuf);
+     if (!have) return;
+@@ -297,7 +227,11 @@ std::string gxFifoText() {
+     return b;
+ }
+ 
++// The GP is at the breakpoint, and the game has taken note of that.
++bool gxHalted() { return s_bpHit && !(s_cpCr & CR_BPINT); }
++
+ void gxResetGatherPipe() {
++    if (g_pipeHeld) return;
+     pipeSync();
+     static int n = 0;
+     const u32 have = u32(g_pipe - g_pipeBuf);
+@@ -337,7 +271,6 @@ void gxPiWrite(u32 off, u32 v) {
+ // --- CP registers (0xCC000000) ------------------------------------------------------------
+ u16 gxCpRead(u32 off) {
+     off &= 0x7E;
+-    if (s_syncHook) s_syncHook();
+     switch (off) {
+     case 0x00: {  // status: overflow, underflow, read idle, command idle, breakpoint
+         // A GP halted at a breakpoint with commands still behind it is not idle: before moving
+@@ -346,7 +279,11 @@ u16 gxCpRead(u32 off) {
+         // idle at the breakpoint made it switch FIFOs with two frames (and their draw-dones)
+         // still unread, so its frames-in-flight counter never drained.
+         const bool readIdle = s_cpRp == s_cpWp;
+-        const bool cmdIdle = readIdle || !(s_cpCr & CR_READ);
++        // Idle only when everything fetched has really been run: the game waits for that where it
++        // is about to reuse or move the FIFO.
++        const bool run = gp::idle();
++        if (!run) gp::kick();
++        const bool cmdIdle = run && (readIdle || !(s_cpCr & CR_READ));
+         return u16((cpOverflow() ? 1 : 0) | (cpUnderflow() ? 2 : 0) | (readIdle ? 4 : 0) | (cmdIdle ? 8 : 0) |
+                    (s_bpHit ? 0x10 : 0));
+     }
+@@ -375,6 +312,7 @@ void gxCpWrite(u32 off, u16 v) {
+         const u16 old = s_cpCr;
+         s_cpCr = v;
+         if (s_log && (old ^ v)) logf("gx", "CP_CR %04X (read %d, link %d)", v, v & 1, (v >> 4) & 1);
++        if ((old ^ v) & CR_BP) mark(MARK_GAME_BREAK, v & CR_BP ? 1 : 2);
+         if (!(v & CR_BP)) s_bpHit = false;  // disabling the breakpoint releases the GP
+         cpUpdateIrq();
+         cpRun();
+@@ -383,7 +321,7 @@ void gxCpWrite(u32 off, u16 v) {
+     case 0x04:  // CP_CLEAR: the watermark flags are live; re-evaluate
+         cpUpdateIrq();
+         break;
+-    case 0x20: case 0x22: s_cpBase = regPair(0x20, 0x22) & 0x03FFFFE0; if (off == 0x20) s_gpFifoSets++; break;
++    case 0x20: case 0x22: s_cpBase = regPair(0x20, 0x22) & 0x03FFFFE0; break;
+     case 0x24: case 0x26: s_cpEnd = regPair(0x24, 0x26) & 0x03FFFFE0; break;
+     case 0x28: case 0x2A: s_cpHi = regPair(0x28, 0x2A); break;
+     case 0x2C: case 0x2E: s_cpLo = regPair(0x2C, 0x2E); break;
+@@ -394,10 +332,10 @@ void gxCpWrite(u32 off, u16 v) {
+         break;
+     case 0x38: case 0x3A:
+         s_cpRp = regPair(0x38, 0x3A) & 0x03FFFFE0;
+-        s_cmd.clear();
+         break;
+     case 0x3C: case 0x3E:
+         s_cpBp = regPair(0x3C, 0x3E) & 0x03FFFFE0;
++        if (off == 0x3E) mark(MARK_GAME_BREAK, 0);
+         if (s_bpHit && s_cpRp != s_cpBp) {  // moved: the GP may go on
+             s_bpHit = false;
+             cpUpdateIrq();
+@@ -414,6 +352,7 @@ void gxCpWrite(u32 off, u16 v) {
+ namespace rt {
+ void gxFifoSaveState(state::Writer& w) {
+     pipeSync();
++    gp::drain();
+     w.section("GXFF");
+     w.pod(s_piBase);
+     w.pod(s_piEnd);
+@@ -427,12 +366,9 @@ void gxFifoSaveState(state::Writer& w) {
+     w.pod(s_cpLo);
+     w.pod(s_cpBp);
+     w.pod(s_cpCr);
+-    w.vec(s_cmd);
+-    w.pod(s_sizer);
+     w.pod(s_bpHit);
+     w.pod(u32(g_pipe - g_pipeBuf));
+     w.bytes(g_pipeBuf, 32);
+-    w.pod(s_gpFifoSets);
+ }
+ 
+ void gxFifoLoadState(state::Reader& r) {
+@@ -449,12 +385,9 @@ void gxFifoLoadState(state::Reader& r) {
+     r.pod(s_cpLo);
+     r.pod(s_cpBp);
+     r.pod(s_cpCr);
+-    r.vec(s_cmd);
+-    r.pod(s_sizer);
+     r.pod(s_bpHit);
+     g_pipe = g_pipeBuf + (r.get<u32>() & 31);
+     r.bytes(g_pipeBuf, 32);
+-    r.pod(s_gpFifoSets);
+     cpUpdateIrq();
+ }
+ }  // namespace rt
+diff --git a/src/runtime/hw/gx_fifo.h b/src/runtime/hw/gx_fifo.h
+--- a/src/runtime/hw/gx_fifo.h
++++ b/src/runtime/hw/gx_fifo.h
+@@ -33,6 +33,7 @@ u32 gxPiRead(u32 off);
+ void gxPiWrite(u32 off, u32 v);
+ void gxResetGatherPipe();  // WPAR write
+ void gxFlushGatherPipe();  // PPCSync: drain a partly filled gather buffer
++bool gxHalted();
+ std::string gxFifoText();  // the FIFOs' pointers and breakpoint, for stall reports
+ 
+ // PE events raised by the stream
+diff --git a/src/runtime/hw/hw.cpp b/src/runtime/hw/hw.cpp
+--- a/src/runtime/hw/hw.cpp
++++ b/src/runtime/hw/hw.cpp
+@@ -19,6 +19,7 @@
+ #include "../mods.h"
+ #include "../achievements.h"
+ #include "../runtime.h"
++#include "../../../../src/gp.h"
+ #include "../pacing.h"
+ #include "../save_sync.h"
+ #include "../settings.h"
+@@ -1027,7 +1028,12 @@ void dspMailFromCpu(u32 m) {
+     }
+ }
+ 
++void onDsp() {
++    if (u32 reply; musyxAnswer(reply)) dspPostMail(reply, true);
++}
++
+ void dspReset() {
++    musyxForget();
+     s_dspState = DspState::Reset;
+     s_mailsFromDsp.clear();
+     s_mailOutValid = false;
+@@ -1180,7 +1186,7 @@ void onAi() {
+     // Skipping shortens the blocks: MusyX (synthesis, sequencer, streams) keeps pace.
+     u64& due = s_aiDue;
+     const u64 period = u64(double(samples) * double(kTbClock) / (double(rate) * s_audioSpeed));
+-    const bool keep = due && now - due < (aiCatchUp() ? 16 : 4) * period;
++    const bool keep = due && now - due < (aiCatchUp() ? (s_audioSpeed == 1.0 && period == kTbClock / 200 ? 20 : 16) : 4) * period;
+     if (due && !keep && s_audioSpeed == 1.0 && period) s_aiLostBlocks += (now - due) / period;
+     due = keep ? due + period : now + period;
+     schedule(EV_AI, due);
+@@ -1328,6 +1334,7 @@ void peWrite(u32 off, u16 v) {
+         c &= u16(~ack);
+         piSetIrq(PI_PE_TOKEN, (c & 0x04) && (c & 0x01));
+         piSetIrq(PI_PE_FINISH, (c & 0x08) && (c & 0x02));
++        gp::deliver();  // the next one the GP has reached (an interrupt switched off makes room for it, too)
+         return;
+     }
+     pe[(off & 0x1F) / 2] = v;
+@@ -1335,6 +1342,11 @@ void peWrite(u32 off, u16 v) {
+ 
+ }  // namespace
+ 
++bool peBusy() {
++    const u16 c = pe[0x0A / 2];
++    return ((c & 0x04) && (c & 0x01)) || ((c & 0x08) && (c & 0x02));
++}
++
+ // the perf lines: how late the audio clock's block boundaries came, and blocks it skipped
+ std::string aiClockText() {
+     const u64 n = s_aiBoundaries.exchange(0), sum = s_aiLateSumUs.exchange(0), mx = s_aiLateMaxUs.exchange(0),
+@@ -1408,6 +1420,12 @@ std::string gpuStateText() {
+     return gxFifoText() + b;
+ }
+ 
++// The GP stands at the breakpoint, has run everything before it and told so, and the game still counts
++// frames in flight: a draw done was lost. (On the watchdog's thread: true for a moment says nothing.)
++bool gpuStuck() {
++    return gxHalted() && gp::told() && !peBusy() && *regionId() && peekGuest32(GA(0x7FE0C670u));
++}
++
+ // --- PI helpers (runtime.h) --------------------------------------------------------------
+ void piSetIrq(u32 bits, bool on) {
+     if (on) pi_intsr |= bits;
+@@ -1438,7 +1456,9 @@ void hwInit() {
+     g_eventHandlers[EV_DI] = onDi;
+     g_eventHandlers[EV_AI] = onAi;
+     g_eventHandlers[EV_ARAM] = onAram;
++    g_eventHandlers[EV_DSP] = onDsp;
+     g_eventHandlers[EV_SI] = siPollAll;
++    g_eventHandlers[EV_GP] = gp::deliver;
+     g_eventHandlers[EV_EXI2] = onAiCount;  // (slot reused for the AI sample counter interrupt)
+     s_viFrameStartTb = tbNow();
+     s_viDueTb = s_viFrameStartTb + kViPeriod;
+diff --git a/src/runtime/hw/musyx_dsp.h b/src/runtime/hw/musyx_dsp.h
+--- a/src/runtime/hw/musyx_dsp.h
++++ b/src/runtime/hw/musyx_dsp.h
+@@ -8,7 +8,12 @@ namespace rt {
+ 
+ // A CPU->DSP mail while the ucode runs. Returns true with the DSP's answer in `reply` when a
+ // command list was processed (the caller posts it with a DSP interrupt).
++// The H700's version (src/musyx_dsp.cpp) runs the list on a thread of its own and returns false: event EV_DSP comes when
++// it is done, and musyxAnswer has the answer.
+ bool musyxDspMail(u32 mail, u32& reply);
++bool musyxAnswer(u32& reply);
++void musyxSettle();   // waits for the list that runs
++void musyxForget();   // and drops its answer: the chip was reset
+ std::string musyxDspStats();  // lists and voice frames since the last call
+ // The discrete channels of an output block the DSP wrote (5.1 / 7.1 output), found by the AI
+ // DMA's stereo data (nullptr: not one of the last few blocks, or not 160 frames): per frame
+diff --git a/src/runtime/interp.cpp b/src/runtime/interp.cpp
+--- a/src/runtime/interp.cpp
++++ b/src/runtime/interp.cpp
+@@ -5,6 +5,7 @@
+ #include <cmath>
+ 
+ #include "runtime.h"
++#include "../../../src/loaded.h"
+ 
+ namespace rt {
+ 
+@@ -401,8 +402,37 @@ void run(Ctx& c, u32 pc) {
+     }
+ }
+ 
++// Most of it is known: translated ahead, and recognized by a hash of its words, as it may lie anywhere and make room for other code.
++GuestFn translated(u32 pc) {
++    static const bool plain = envFlag("RL_INTERPRET");
++    if (plain) return nullptr;
++    static struct { u32 pc; std::string words; GuestFn run; } seen[64];   // what lay there, and has to lie there still
++    auto& s = seen[pc / 4 % 64];
++    if (s.run && s.pc == pc && !memcmp(g_base + pc, s.words.data(), s.words.size())) return s.run;
++    u64 hash = 1469598103934665603;   // FNV-1a over whole words, as maker/prepare.cpp has it
++    u32 n = 0;
++    const auto hash_up_to = [&](u32 count) {
++        for (; n < count; ++n) {
++            const u32 a = pc + 4 * n;
++            if (a % 4096 == 0 && n && !isMem1(a) && !(isVm(a) && g_vmRead[(a - kVmStart) >> 12])) return false;   // (looking must not page in)
++            hash = (hash ^ rd32(a)) * 1099511628211;
++        }
++        return true;
++    };
++    if (!hash_up_to(8)) return nullptr;
++    const u64 start = hash;
++    for (u32 i = 0; i < GSWE64::kLoadedCount; ++i) {
++        const LoadedCode& code = GSWE64::kLoaded[i];
++        if (code.start != start) continue;
++        if (!hash_up_to(code.count)) break;
++        if (hash == code.hash) return s = {pc, std::string(reinterpret_cast<const char*>(g_base + pc), 4 * n), code.run}, code.run;
++    }
++    return nullptr;
++}
++
+ void call(Ctx& c, u32 target) {
+     if (GuestFn fn = lookupFn(target)) fn(c);
++    else if (GuestFn known = translated(target)) known(c);
+     else run(c, target);
+ }
+ 
+@@ -411,6 +441,7 @@ void call(Ctx& c, u32 target) {
+ u64 g_interpCalls = 0;
+ 
+ void interpret(Ctx& c, u32 addr) {
++    if (GuestFn known = translated(addr)) return known(c);
+     static bool logged = false;
+     static const bool interpLog = envFlag("R2_INTERP_LOG");
+     if (!logged || interpLog) {
+diff --git a/src/runtime/main.cpp b/src/runtime/main.cpp
+--- a/src/runtime/main.cpp
++++ b/src/runtime/main.cpp
+@@ -66,6 +66,7 @@ static long gettid() {  // (macOS has no gettid: the thread's system-wide id)
+ #include "cpu_speed.h"
+ #include "discord.h"
+ #include "runtime.h"
++#include "../../../src/screen.h"
+ #include "save_sync.h"
+ #include "update.h"
+ #include "settings.h"
+@@ -203,6 +204,7 @@ void fatal(const char* fmt, ...) {
+ // Ends the process at once. ExitProcess runs DLL teardown (Dawn/D3D12, SDL) while other host
+ // threads may hold locks, which can leave a dead, unclosable window behind.
+ void quit(int code) {
++    screen::restore();
+     fflush(stdout);
+     rt::cpuspeed::restore(false);  // (SteamOS: the CPU governor found at start)
+     fflush(stderr);
+@@ -336,6 +338,7 @@ void restartGame(bool toLauncher) {
+         closedir(d);
+         for (int fd : close) ::close(fd);
+     }
++    screen::restore();            // (the new image finds the frame buffer as this one did)
+     rt::cpuspeed::restore(true);  // (the new image gives the CPU governor back when it quits)
+     // the new image's stderr: the parent's pipe again (it mirrors its own new log), not this log
+     if (s_mirrorOut >= 0) {
+diff --git a/src/runtime/memory.cpp b/src/runtime/memory.cpp
+--- a/src/runtime/memory.cpp
++++ b/src/runtime/memory.cpp
+@@ -40,6 +40,8 @@
+ 
+ #include "runtime.h"
+ #include "savestate.h"
++#include "../../../src/game_code.h"
++#include "../../../src/pages.h"
+ 
+ namespace rt {
+ 
+@@ -54,8 +56,15 @@ static u8* s_stacks = nullptr;
+ int mem1Fd() { return s_mem1; }
+ #endif
+ 
++#if defined(__aarch64__) && defined(__linux__) && !defined(__ANDROID__)
++// Small devices' kernels give a program 512 GiB of addresses (39 bits). 128 GiB is far from the program and its heap below, and
++// from the libraries above. Without fixed places a save state could never be loaded after a restart.
++constexpr u64 kFixedGuestBase = 0x0000002000000000ull;
++constexpr u64 kFixedStacks = 0x0000002800000000ull;
++#else
+ constexpr u64 kFixedGuestBase = 0x0000020000000000ull;  // 2 TiB: free in practice
+ constexpr u64 kFixedStacks = 0x0000021000000000ull;
++#endif
+ 
+ // R2_FAULT_DUMP="<spec>[;<spec>...]": on a guest access fault, log guest memory reached from the
+ // registers. A spec is r<n> followed by steps, +<hex> (add) or * (load the word there), and
+@@ -222,7 +231,80 @@ static bool faultWasWrite(const ucontext_t* uc) {
+     return false;
+ }
+ #endif
+-#if R2_FASTMEM
++#if R2_FASTMEM && defined(__aarch64__)
++// The same for AArch64 (see below): single and paired loads and stores, integer or floating-point. What a register
++// holds is the value byte by byte as it stands in memory, so big-endian.
++static bool emulateIoAccess(ucontext_t& uc, u32 guest, bool write) {
++    auto& mc = uc.uc_mcontext;
++    const u32 insn = *reinterpret_cast<const u32*>(mc.pc);
++    static std::atomic<int> n{0};
++    const bool tell = n++ < 12;
++    const u32 rt = insn & 31, rn = (insn >> 5) & 31, group = (insn >> 24) & 0x3B;
++    const bool vector = (insn >> 26) & 1;
++    __uint128_t* v = nullptr;
++    if (vector) {
++        u8* p = mc.__reserved;
++        for (u32 magic, size; memcpy(&magic, p, 4), memcpy(&size, p + 4, 4), magic && size >= 8; p += size)
++            if (magic == 0x46508001u) { v = reinterpret_cast<__uint128_t*>(p + 16); break; }
++    }
++    const auto access = [&](u32 reg, u32 at, int bytes, bool sign32, bool sign64) {
++        const auto one = [&](u32 a, int size, u64 bits) -> u64 {   // up to four bytes
++            const auto swap = [size](u32 w) { return size == 4 ? __builtin_bswap32(w) : size == 2 ? u32(__builtin_bswap16(u16(w))) : w & 0xFF; };
++            if (write) return ioWrite(a, swap(u32(bits)), size), 0;
++            return swap(ioRead(a, size));
++        };
++        u64 x = 0;
++        if (write) x = vector ? u64(v[reg]) : reg == 31 ? 0 : mc.regs[reg];
++        if (bytes == 8) {
++            const u64 low = one(at, 4, x), high = one(at + 4, 4, x >> 32);
++            x = low | high << 32;
++        } else x = one(at, bytes, x);
++        if (write) return;
++        if (vector) v[reg] = x;
++        else if (reg != 31) {
++            if (sign32 || sign64) {
++                const int drop = 64 - 8 * bytes;
++                x = u64(s64(x << drop) >> drop);
++                if (sign32) x = u32(x);
++            }
++            mc.regs[reg] = x;
++        }
++    };
++    bool done = false;
++    if ((group == 0x39 || group == 0x38) && !(vector && !v)) {
++        const u32 size = insn >> 30, opc = (insn >> 22) & 3, mode = (insn >> 10) & 3;
++        const bool offset = group == 0x39 || ((insn >> 21) & 1 ? mode == 2 : mode != 2);
++        if (offset && !(vector && opc > 1)) {
++            access(rt, guest, 1 << size, !vector && opc == 3, !vector && opc == 2);
++            if (group == 0x38 && !((insn >> 21) & 1) && (mode & 1)) {   // pre- or post-indexed
++                const s64 step = s64(s32(insn << 11) >> 23);
++                (rn == 31 ? mc.sp : mc.regs[rn]) += u64(step);
++            }
++            done = true;
++        }
++    } else if ((insn & 0x3A000000u) == 0x28000000u && !(vector && !v)) {
++        const u32 kind = insn >> 30, mode = (insn >> 23) & 3;
++        const int bytes = vector ? 4 << kind : kind == 2 ? 8 : 4;
++        if (bytes <= 8 && !(kind == 1 && !vector)) {
++            const s64 step = s64(s32(insn << 10) >> 25) * bytes;
++            u64& base = rn == 31 ? reinterpret_cast<u64&>(mc.sp) : reinterpret_cast<u64&>(mc.regs[rn]);
++            const u32 at = u32(base + (mode == 1 ? 0 : u64(step)) - u64(g_base));
++            if (isIo(at) && isIo(at + u32(bytes))) {
++                const u64 stepped = base + u64(step);
++                access(rt, at, bytes, false, false);
++                access((insn >> 10) & 31, at + u32(bytes), bytes, false, false);
++                if (mode & 1) base = stepped;
++                done = true;
++            }
++        }
++    }
++    if (tell)
++        logf("mem", "%s of hardware register %08X through a pointer in the game's code at %p (%08X)%s", write ? "write" : "read", guest,
++             reinterpret_cast<const void*>(mc.pc), insn, done ? ", done by hand" : "");
++    if (done) mc.pc += 4;
++    return done;
++}
++#elif R2_FASTMEM
+ // Recompiled code reads and writes guest memory without looking at the address, except where it can
+ // be a hardware register: constants, and the SDK's own code (gen.h). Should the game's code reach
+ // one through a pointer after all, the access faults here and is done by hand: the loads and
+@@ -294,6 +376,7 @@ static void onSegv(int sig, siginfo_t* si, void* ucv) {
+         emulateIoAccess(*static_cast<ucontext_t*>(ucv), u32(off), write))
+         return;
+ #endif
++    if (sig == SIGSEGV && write && si->si_code == SEGV_ACCERR && pages::fault(si->si_addr)) return;  // (a watched page)
+     if (onGuestFault(u64(si->si_addr), write, at)) return;
+     hostCrash(sig, si, ucv);
+ }
+@@ -394,6 +477,10 @@ bool memInit() {
+     sigemptyset(&sa.sa_mask);
+     sigaction(SIGSEGV, &sa, nullptr);
+     sigaction(SIGBUS, &sa, nullptr);
++    pages::init(g_base + 0x80000000u, g_base + 0xC0000000u, kMem1Mapped);
++#if R2_FASTMEM
++    pages::region(g_base + kVmStart, kVmLen);
++#endif
+     return true;
+ }
+ #endif
+@@ -468,7 +555,8 @@ HostLayout hostLayout() {
+     static u64 hash = [] {
+         u64 h = 0;
+         dl_iterate_phdr(hashCodeSegments, &h);
+-        return h;
++        // (and the game's, which is in a file of its own)
++        return h ^ XXH3_64bits_withSeed(game_code().at, game_code().size, 64);
+     }();
+     return {u64(&__executable_start), hash, u64(g_base), u64(s_stacks)};
+ }
+diff --git a/src/runtime/profiler.cpp b/src/runtime/profiler.cpp
+--- a/src/runtime/profiler.cpp
++++ b/src/runtime/profiler.cpp
+@@ -24,6 +24,7 @@
+ #include "hw/musyx_dsp.h"
+ #include "pacing.h"
+ #include "runtime.h"
++#include "../../../src/gp.h"
+ 
+ namespace rt {
+ 
+@@ -278,10 +279,22 @@ void stallWatchdog() {
+         std::this_thread::sleep_for(std::chrono::milliseconds(20));
+         const u64 last = s_lastPresent.load(std::memory_order_relaxed);
+         if (!last || tbNow() - last < kStall) continue;
+-        u64 reported = last;
++        u64 reported = last, since = 0, idle = 0;
+         while (s_lastPresent.load(std::memory_order_relaxed) == last) {
+             std::this_thread::sleep_for(std::chrono::milliseconds(5));
+-            const u64 now = tbNow();
++            const u64 now = tbNow(), waited = __atomic_load_n(&g_idleTb, __ATOMIC_RELAXED);
++            if (!gpuStuck() || s_lastPresent.load(std::memory_order_relaxed) != last) {
++                since = 0;
++            } else if (!since) {
++                since = now, idle = waited;
++            } else if (now - since >= kTbClock / 2) {
++                // Half a second like that, and the game does little but wait: no moment between two steps, and no loading.
++                if (waited - idle >= (now - since) / 2) {
++                    logf("stall", "a draw done was lost: %s", gpuStateText().c_str());
++                    gp::rescue();
++                }
++                since = 0;
++            }
+             if (now - reported >= (reported == last ? kFirst : kInterim) && s_lastPresent.load(std::memory_order_relaxed) == last) {
+                 logf("stall", "still waiting: %.0f ms without a new frame (level %s)", double(now - last) * 1000.0 / double(kTbClock),
+                      levelName().c_str());
+diff --git a/src/runtime/runtime.h b/src/runtime/runtime.h
+--- a/src/runtime/runtime.h
++++ b/src/runtime/runtime.h
+@@ -21,6 +21,7 @@ void printTraceRing(FILE* f, int n);
+ void debugInit();  // R2_LOGFN, R2_WATCH
+ void dumpThreads();  // guest OSThread list (debugging)
+ u32 peekGuest32(u32 a);  // a guest word without faulting (VM pages not mapped read as 0)
++bool gpuStuck();            // hw.cpp: it waits for a draw done that will not come
+ std::string gpuStateText();  // hw.cpp: the GP's FIFO, breakpoint, PE and PI state (stall reports)
+ std::string guestBacktrace();  // threads.cpp: the running guest thread's call chain (fatal errors)
+ void printHostStack(FILE* f, int skip);  // main.cpp: the host call stack, symbolized (fatal errors)
+@@ -140,6 +141,7 @@ enum Event : int {
+     EV_EXI0,
+     EV_EXI1,
+     EV_EXI2,
++    EV_GP,  // the GP thread reached a draw done or a token (src/gp.h)
+     EV_COUNT
+ };
+ void decWrite(u32 v);
+diff --git a/src/runtime/savestate.cpp b/src/runtime/savestate.cpp
+--- a/src/runtime/savestate.cpp
++++ b/src/runtime/savestate.cpp
+@@ -23,6 +23,7 @@
+ #include "achievements.h"
+ #include "mods.h"
+ #include "savestate.h"
++#include "hw/musyx_dsp.h"
+ #include "settings.h"
+ 
+ namespace rt::state {
+@@ -302,6 +303,8 @@ void service(Ctx&) {
+             return;
+         }
+         finishWrite();
++        gfx::gpuDrain();  // (nothing may write to memory while it is copied)
++        musyxSettle();
+         threadsYieldToRoot(rootSave);
+     } else if (op == Op::Load) {
+         if (!readState(s_doneSlot)) {
+@@ -309,7 +312,8 @@ void service(Ctx&) {
+             gfx::toast(s_error);
+             return;
+         }
+-        gfx::gpuDrain();  // Aurora reads guest memory (arrays, textures) until it has caught up
++        gfx::gpuDrain();  // the GP reads and writes guest memory until it has caught up, and so does the sound chip
++        musyxSettle();
+         threadsYieldToRoot(rootLoad);
+     } else {
+         return;
+diff --git a/src/runtime/settings.h b/src/runtime/settings.h
+--- a/src/runtime/settings.h
++++ b/src/runtime/settings.h
+@@ -57,8 +57,8 @@ struct Settings {
+     // start: the launcher (the settings menu before the game boots, gfx/menu.cpp) or straight
+     // into the game. On until the player turns it off; --launcher / R2_LAUNCHER=1 show it anyway.
+     bool launcher = true;
+-    // At start, ask GitHub whether a newer release is out (update.cpp); the menu offers it.
+-    bool checkUpdates = true;
++    // At start, ask GitHub whether a newer release is out (update.cpp); the menu offers it. Off here: those are for PCs.
++    bool checkUpdates = false;
+     // Discord Rich Presence (discord.cpp): the player's Discord profile shows the mission and what
+     // they are doing in it, through the Discord app on this computer. Off: nothing goes to Discord.
+     bool discordPresence = true;
+@@ -79,7 +79,7 @@ struct Settings {
+     // The game's own dither: a screen-space texture blended over every frame, sized for 640x480;
+     // above that it shows as a coarse grid (the Hoth sky). Off like Dolphin's "Disable Dithering" code.
+     bool gameDither = false;
+-    int fps = 60;  // 60, 90, 120 or 144: the emulated retrace rate
++    int fps = 60;  // 60: where the device keeps it up, else 30; 30: always (src/pace.cpp)
+     // V-Sync: frames are shown in step with the display's refresh (WebGPU's FIFO present mode).
+     // Off: the newest frame is shown at the next refresh without waiting (mailbox; no tearing in
+     // a window or borderless fullscreen), as before. The game paces itself on its emulated retrace
+@@ -232,6 +232,6 @@ inline constexpr MouseTarget kMouseTargets[] = {
+ };
+ float resolutionScale(Resolution r);  // Aurora frame buffer scale; 0 = the window's own size
+ float aspectValue(Aspect a);          // width / height (4:3 = the game's own); -1 = the window's
+-inline constexpr int kFpsChoices[] = {60, 90, 120, 144};
++inline constexpr int kFpsChoices[] = {30, 60};
+ 
+ }  // namespace rt::settings
+diff --git a/src/runtime/vm.cpp b/src/runtime/vm.cpp
+--- a/src/runtime/vm.cpp
++++ b/src/runtime/vm.cpp
+@@ -19,6 +19,7 @@
+ #endif
+ 
+ #include "runtime.h"
++#include "../../../src/pages.h"
+ 
+ namespace rt {
+ 
+@@ -158,16 +159,13 @@ u8 s_mapped[kVmLen >> 12];
+ u32 s_mappedCount = 0;
+ 
+ void mapPage(u32 idx, const u8* host, bool writable) {
+-    void* at = g_base + kVmStart + (u64(idx) << 12);
+-    if (mmap(at, 0x1000, PROT_READ | (writable ? PROT_WRITE : 0), MAP_SHARED | MAP_FIXED, mem1Fd(), off_t(host - (g_base + 0x80000000u))) ==
+-        MAP_FAILED)
++    if (!pages::show(idx, size_t(host - (g_base + 0x80000000u)) >> 12, writable, mem1Fd()))
+         fatal("cannot map VM page %08X", kVmStart + (idx << 12));
+     if (!s_mapped[idx]) s_mappedCount++;
+     s_mapped[idx] = writable ? 2 : 1;
+ }
+ void unmapPages(u32 idx, u32 count) {
+-    if (mmap(g_base + kVmStart + (u64(idx) << 12), u64(count) << 12, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0) ==
+-        MAP_FAILED)
++    if (!pages::hide(idx, count))
+         fatal("cannot unmap VM page %08X", kVmStart + (idx << 12));
+ }
+ #endif
+@@ -175,9 +173,12 @@ void unmapPages(u32 idx, u32 count) {
+ 
+ #if R2_FASTMEM
+ void vmFault(u32 a, bool write) {
++    const bool outer = g_pipeHeld;   // (a fault in the pager)
++    g_pipeHeld = true;
+     const u32 idx = (a - kVmStart) >> 12;
+     const u8* host = vmMiss(a, write);
+     mapPage(idx, host, g_vmWrite[idx] != nullptr);
++    g_pipeHeld = outer;
+ }
+ #endif
+ 

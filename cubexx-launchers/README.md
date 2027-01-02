@@ -1,5 +1,7 @@
 # RG CubeXX launchers for Knulli
 
+**Only for the two test players named here.** For the games themselves take the releases: [Halo 2](https://github.com/kirklandsig/halo-2-anbernic-h700/releases), [Rogue Leader](https://github.com/kirklandsig/h700-ports/releases). They bring their own launchers.
+
 These scripts start [Halo 2 P1167](halo2/) and [Star Wars Rogue Squadron II: Rogue Leader R854](rogue-leader/) from their console menus using the handheld controls. Each update requires the matching player, game files, libraries and common H700 helpers already installed. The ZIP files contain only launcher source, instructions and a version check. They cannot install a game on a fresh card.
 
 ## Update an existing installation

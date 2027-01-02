@@ -15,7 +15,7 @@ On Knulli the card's user partition is `/userdata`; over the network it is `\\KN
 1. Download `h700-nsmbw-….zip` from [Releases](../../../releases) and unpack it. It holds the folder `h700-ports` and the launcher.
 2. Copy `h700-ports` to `/userdata/h700-ports`. It brings `nsmbw` and `common`, and both are needed.
 3. Put your disc image into `h700-ports/nsmbw` with the name `disc.rvz`.
-4. Copy the launcher `New Super Mario Bros. Wii.sh` to `/userdata/roms/ports` and update the game list. For a Wii section with box art, see [the menu](../README.md#a-wii-3ds-and-xbox-section-in-the-menu).
+4. Copy the launcher `New Super Mario Bros. Wii.sh` to `/userdata/roms/ports` and update the game list. For a Wii section with box art, see [the menu](../README.md#a-wii-gamecube-3ds-or-xbox-section-in-the-menu).
 5. Start it. The first start translates the program for your handheld and takes about half a minute.
 
 If it goes back to the menu, the reason is in `h700-ports/nsmbw/log.txt`.

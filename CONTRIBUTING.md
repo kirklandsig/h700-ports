@@ -11,5 +11,5 @@ Reports are public. Look through the log first and take out what is personal, su
 **Code:** pull requests are welcome.
 - Changes to the engine in `engine/` should also help upstream; say where a change comes from.
 - Measure speed on the handheld at its normal 1.5 GHz and give the numbers before and after.
-- No game files, artwork, shader caches, recorded profiles or code taken from a game.
+- No game files, artwork, shader caches or code taken from a game. No recorded profiles either, other than those in `rogueleader/pgo` and `rogueleader/maker`, which hold names of functions and how often they ran.
 - By contributing you agree to the license of the folder you change (GPL-3.0 unless it says otherwise).

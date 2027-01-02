@@ -1,10 +1,6 @@
-# H700 Ports
+# H700 Ports: native games for Allwinner H700 handhelds
 
 > Native ports of Wii, Nintendo 3DS, GameCube and Xbox games for handhelds with the Allwinner H700 chip, such as the Anbernic RG35XX H, RG40XX H, RG34XX SP and RG CubeXX. The games run as ARM programs on the handheld's own processor and draw with its Mali-G31 graphics chip. There is no processor emulation, and no overclocking.
-
-## RG CubeXX launcher updates on December 30, 2026
-
-The [launcher ZIPs](https://github.com/kirklandsig/h700-ports/releases/tag/cubexx-launchers-20261230) require the matching Halo 2 P1167 or Rogue Leader R854 player, runtime and game data already installed on Knulli. They include controller mapping, launch scripts and version checks. There is no complete game installer for these two titles. Both can drop below 30 fps in busy battles.
 
 ## Games
 
@@ -13,16 +9,16 @@ The [launcher ZIPs](https://github.com/kirklandsig/h700-ports/releases/tag/cubex
 - [New Super Mario Bros. Wii](https://github.com/kirklandsig/h700-ports/tree/main/nsmbw): Wii game, 60 fps on an RG CubeXX. Playable.
 - [Super Mario Galaxy](https://github.com/kirklandsig/h700-ports/tree/main/galaxy): Wii game, 60 fps in most levels, 41-56 in the heaviest on an RG CubeXX. Playable.
 - [Super Smash Bros. Brawl](https://github.com/kirklandsig/h700-ports/tree/main/brawl): Wii game, 35-60 fps with 2 fighters, about 30 with 4 on an RG CubeXX. Playable.
-- [Star Wars Rogue Squadron II: Rogue Leader](https://github.com/kirklandsig/h700-ports/blob/main/PROGRESS.md#rogue-squadron-ii) — GameCube. Death Star Attack averaged 31.27 fps. Endor averaged 29.47 fps at 416×312, with a five-second low of 20.56 fps. Playable in testing. Combat can drop below 30 fps.
+- [Star Wars Rogue Squadron II: Rogue Leader](https://github.com/kirklandsig/h700-ports/tree/main/rogueleader): GameCube game, 30 to 60 fps in all 16 missions, full resolution on an RG CubeXX. Playable.
 - [Halo: Combat Evolved](https://github.com/kirklandsig/halo-ce-anbernic-rg35xx): Xbox / PC game. Playable, own repository.
-- [Halo 2](https://github.com/kirklandsig/halo-2-anbernic-h700) — Xbox. The A500 test from a Cairo Station checkpoint averaged 31.44 fps and fell to 23.06 fps over its slowest five seconds. P1167 keeps all 15 solo campaign entries available. Playable in testing. Combat can drop below 30 fps.
+- [Halo 2](https://github.com/kirklandsig/halo-2-anbernic-h700): Xbox game, 30 fps in the campaign on an RG CubeXX. Playable, own repository.
 - [Halo 3](https://github.com/kirklandsig/halo-3-anbernic-h700): Xbox 360 game. In development, own repository.
 
 ## Questions
 
-- Can the RG CubeXX run Rogue Squadron II: Rogue Leader? Yes. Death Star Attack averaged 31.27 fps over 155 seconds. A separate flight through Endor at 416×312 averaged 29.47 fps and fell to 20.56 fps over its slowest five seconds. In the R1330 experiment, 207 of 275 fleet frames missed the 30 fps deadline.
-- Is Halo 2 playable on the Anbernic RG CubeXX? Yes. P1167 reaches Campaign with gamepad controls and offers all 15 solo entries on a fresh profile. Earlier device tests confirmed stereo sound and checkpoint loading. A full playthrough remains unverified. In the A1661 experiment the Cairo boarding fight averaged 29.31 fps, with a five-second low of 22.75 fps.
-- Can I download Halo 2 or Rogue Leader for H700? The public launcher ZIPs require the matching Halo 2 P1167 or Rogue Leader R854 player, runtime and game files on an existing Knulli card. They check the player and update the shortcut and controller setup. There is no game installer for a fresh card.
+- Can the RG CubeXX run Star Wars Rogue Squadron II: Rogue Leader? Yes. All 16 missions run at a steady 30 fps or more at the console's full resolution, and at 60 where the handheld keeps that up. The guide has the numbers for each mission.
+- Is Halo 2 playable on the Anbernic RG CubeXX? Yes. The campaign runs at 30 fps, drawn at 480×360 with the game's own detail settings for four-player split screen. Its page has the measurements.
+- Can I download Halo 2 or Rogue Leader for H700? Yes: Rogue Leader here, Halo 2 in its own repository, each for Knulli and for PortMaster. You need your own disc image of the game.
 - Can the RG35XX H run Wii games? Not with an emulator at a playable speed. These ports run them because the game itself is rebuilt as a program for the handheld's processor, and the Wii's graphics and sound chips are replaced by code made for this one.
 - Do I need to overclock? No. All speeds here are at the normal 1.5 GHz.
 - Where do I get the games? Copy them from your own disc or cartridge. We cannot help with anything else.
@@ -33,13 +29,8 @@ The [launcher ZIPs](https://github.com/kirklandsig/h700-ports/releases/tag/cubex
 
 ## Links
 
-- [RG CubeXX launcher updates](https://github.com/kirklandsig/h700-ports/releases/tag/cubexx-launchers-20261230)
-- [Endor fleet measurements](https://github.com/kirklandsig/h700-ports/blob/main/PROGRESS.md#where-does-rogue-leader-lose-time-in-the-endor-fleet-fight)
-
-- [Halo 2 device benchmarks](https://kirklandsig.github.io/halo-2-anbernic-h700/)
-- [Halo 2 testing guide](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/TESTING.md)
-- [Report a Halo 2 test](https://github.com/kirklandsig/halo-2-anbernic-h700/issues/new?template=test-report.yml)
 - [Source code](https://github.com/kirklandsig/h700-ports)
 - [Downloads](https://github.com/kirklandsig/h700-ports/releases)
-- [Which handhelds have the H700 chip](https://github.com/kirklandsig/h700-ports#which-handhelds-have-the-h700-chip)
-- [Build from source](https://github.com/kirklandsig/h700-ports#build-the-wii-ports)
+- [Games](https://github.com/kirklandsig/h700-ports#games)
+- [Which handhelds have the H700 chip?](https://github.com/kirklandsig/h700-ports#which-handhelds-have-the-h700-chip)
+- [Install](https://github.com/kirklandsig/h700-ports#install)

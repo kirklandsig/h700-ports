@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "rogueleader.zip",
+  "items": [
+    "Rogue Leader.sh",
+    "rogueleader"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Star Wars Rogue Squadron II: Rogue Leader",
+    "porter": [
+      "kirklandsig"
+    ],
+    "desc": "Fly for the Rebellion, from the first Death Star to the battle of Endor. A native port of the GameCube game, with no emulation.",
+    "desc_md": "Fly for the Rebellion, from the first Death Star to the battle of Endor. A native port of the GameCube game, with no emulation: [Red Two](https://github.com/gminustwo/red_two) by gminustwo, with graphics built on [Starlet](https://github.com/Producdevity/starlet) by Producdevity. For handhelds with the Allwinner H700. More at [h700-ports](https://github.com/kirklandsig/h700-ports/tree/main/rogueleader).",
+    "inst": "Copy your disc image of the USA release (revision 0; an .iso, .gcm, .ciso, .rvz or .wia file) into ports/rogueleader. The first start makes the game's program from it, which takes about ten minutes and happens once. The image has to stay there.",
+    "inst_md": null,
+    "genres": [
+      "action",
+      "simulation"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.31"
+  }
+}

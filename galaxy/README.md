@@ -21,7 +21,7 @@ There is no download yet: the program is compiled from the decompiled game, so y
 2. On the handheld's card, make the folder `/userdata/h700-ports`. Over the network, `/userdata` is `\\KNULLI\share` (switch SAMBA on first, in **System Settings**, **Services**). Copy this repository's `common` folder into it.
 3. Make `h700-ports/galaxy` beside it. Copy `build/galaxy/galaxy` there as `galaxy.aarch64`, and also `build/galaxy/galaxy-setup` and `galaxy/port/tools/assets/RMGE01-rev0-gamedata.sha1`.
 4. Make the folder `h700-ports/galaxy/gamefiles` and put the disc image into it. Open a terminal on the handheld (SSH) in `h700-ports/galaxy` and run `./galaxy-setup "$PWD/gamefiles" . RMGE01-rev0-gamedata.sha1`. It checks the disc and prepares the game files, which takes a few minutes. You can delete the image afterwards.
-5. Copy the launcher `galaxy/Super Mario Galaxy.sh` to `/userdata/roms/ports` and update the game list. For a Wii section with box art, see [the menu](../README.md#a-wii-3ds-and-xbox-section-in-the-menu).
+5. Copy the launcher `galaxy/Super Mario Galaxy.sh` to `/userdata/roms/ports` and update the game list. For a Wii section with box art, see [the menu](../README.md#a-wii-gamecube-3ds-or-xbox-section-in-the-menu).
 6. Start it. Shaders are built while you play the first time, so expect short stops at first.
 
 ## Controls

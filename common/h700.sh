@@ -15,7 +15,7 @@ h700_set() {
 	was=$(cat "$2" 2>/dev/null)
 	[ -n "$was" ] && [ -n "$3" ] || return 0
 	mkdir -p "$h700_saved" && printf '%s\n%s\n' "$2" "$was" > "$h700_saved/$1" && sync "$h700_saved/$1" 2>/dev/null
-	[ "$(sed -n 2p "$h700_saved/$1" 2>/dev/null)" = "$was" ] || { echo "$1: left alone, its value could not be noted"; return 0; }
+	[ "$(sed -n 2p "$h700_saved/$1" 2>/dev/null)" = "$was" ] || { rm -f "$h700_saved/$1"; echo "$1: left alone, its value could not be noted"; return 0; }
 	{ echo "$3" > "$2"; } 2>/dev/null
 }
 
@@ -24,7 +24,7 @@ h700_restore() {
 	local note file was
 	for note in "$h700_saved"/*; do
 		[ -f "$note" ] || continue
-		{ read -r file; read -r was; } < "$note"
+		{ read -r file && read -r was; } < "$note" && [ -n "$was" ] || { rm -f "$note"; continue; }
 		{ echo "$was" > "$file"; } 2>/dev/null
 		[ "$(cat "$file" 2>/dev/null)" = "$was" ] && rm -f "$note"
 	done
@@ -39,26 +39,76 @@ h700_fast() {
 	mkdir -p "$h700_state/battery-saver" && touch "$h700_state/battery-saver/h700-port.pause"
 }
 
+# h700_memory [MB]: before h700_run, for games that fill the memory. Starting any small process takes 16 KB of it in one piece.
+# With the system's own reserve of 4 MB there may be none late in a level, and the kernel then ends the game: 20 MB are kept
+# free while it runs. (Not more: what cannot be had is searched for without end.) With MB, that much of what is seldom used
+# can be kept compressed as well. Half of that room is filled before the game starts, with what nobody needs meanwhile, most
+# of all the menu: in the middle of a level the search for it was seen to take a whole processor core.
+h700_memory() {
+	h700_reserve=20480; h700_zram=${1:-}
+}
+h700_squeeze() {
+	local i name size was used=0 there=0 spare=/proc/sys/vm/extra_free_kbytes
+	[ -n "$h700_reserve" ] || return 0
+	h700_set reserve /proc/sys/vm/min_free_kbytes "$h700_reserve"
+	[ -n "$h700_zram" ] || return 0
+	if [ -e "$h700_state/h700-port-zram" ]; then
+		h700_squeezed=1                          # (from a launcher that was killed outright)
+	elif [ ! -e /sys/block/zram0 ] && modprobe zram num_devices=1 2>/dev/null; then
+		h700_squeezed=1; : > "$h700_state/h700-port-zram"
+		echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null
+		echo "${h700_zram}M" > /sys/block/zram0/disksize && mkswap /dev/zram0 > /dev/null && swapon /dev/zram0
+	fi
+	grep -q '^/dev/zram0 ' /proc/swaps || { h700_unsqueeze; return 0; }
+	h700_set swappiness /proc/sys/vm/swappiness 100
+	# As long as more is asked for than there is, the kernel leaves the files in memory alone and puts away what is idle, 80 MB
+	# a second. (Only as much more as is wanted: what other programs ask for meanwhile is measured against it, too.)
+	while read -r name size _; do
+		case $name in MemFree: | 'Active(file):' | 'Inactive(file):') there=$((there + size)) ;; esac
+	done < /proc/meminfo
+	h700_set spare $spare $((there + h700_zram * 512))
+	[ -e "$h700_saved/spare" ] || return 0
+	exec 8<> <(:)                                # (nobody writes to it: reading waits without starting a process)
+	for ((i = 0; i < 40 && used < h700_zram * 512; i++)); do
+		read -r -t 0.05 -u 8
+		while read -r name _ _ size _; do [ "$name" != /dev/zram0 ] || used=$size; done < /proc/swaps
+	done
+	exec 8>&-
+	{ read -r _; read -r was; } < "$h700_saved/spare"; echo "$was" > $spare
+}
+h700_unsqueeze() {
+	[ -n "$h700_squeezed" ] || return 0
+	h700_squeezed=
+	# This takes seconds, for which the menu need not wait. The next start does: this one's lock is held until it is done.
+	{ { ! grep -q '^/dev/zram0 ' /proc/swaps || swapoff /dev/zram0; } && echo 1 > /sys/block/zram0/reset && rmmod zram &&
+		rm -f "$h700_state/h700-port-zram"; } < /dev/null > /dev/null 2>&1 &
+}
+
 # The handheld's number of analog sticks, for games that play differently without them. Unknown models say nothing.
 h700_sticks() {
 	local model; model=$(cat /boot/boot/knulli.board /boot/boot/batocera.board 2>/dev/null; { tr -d '\0' < /proc/device-tree/model; } 2>/dev/null)
 	case "$(echo "$model" | tr 'A-Z ()' 'a-z-  ')" in
 	*rg34xx-sp* | *rg34xxsp*) echo 2 ;;
-	*rg28xx* | *rg34xx* | *rg35xx-sp* | *rg35xxsp* | *rg35xx-plus* | *rg35xx-2024* | *rg-sp*) echo 0 ;;
+	*rg28xx* | *rg34xx* | *rg35xx-sp* | *rg35xxsp* | *rg35xx-plus* | *rg35xxplus* | *rg35xx-2024* | *rg-sp*) echo 0 ;;
 	*rg40xx-v* | *rg40xxv*) echo 1 ;;
 	esac
 }
 
 h700_run() {
-	local name=$1 game combo code; shift
+	local name=$1 game combo code log=log.txt; shift
 	[ -f "$1" ] || { echo "$name: $(pwd)/$1 is missing"; return 1; }
 	# one game at a time: a second start would note the fast clocks as the normal ones
 	exec 9> "$h700_state/h700-port.lock"
-	if command -v flock > /dev/null && ! flock -n 9; then echo "$name: another game is still running"; return 1; fi
+	# (the one before may still be giving its compressed memory back: h700_unsqueeze. Not every flock can wait by itself.)
+	if command -v flock > /dev/null; then
+		for ((code = 0; code < 20; code++)); do flock -n 9 && break; sleep 0.5; done
+		[ $code -lt 20 ] || { echo "$name: another game is still running"; return 1; }
+	fi
 	h700_restore   # a launcher that was killed outright left its notes
-	trap 'h700_restore' EXIT
-	trap 'kill "$game" 2>/dev/null; wait "$game" 2>/dev/null; exit 143' HUP INT TERM
+	trap 'trap "" HUP INT TERM; h700_restore; h700_unsqueeze' EXIT
+	trap 'trap "" HUP INT TERM; kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; exit 143' HUP INT TERM
 	h700_fast
+	h700_squeeze
 	[ -n "$ANALOG_STICKS" ] || ANALOG_STICKS=$(h700_sticks)
 	[ -n "$ANALOG_STICKS" ] && export ANALOG_STICKS
 	sh "$h700_common/stick_fix.sh" 9>&-
@@ -66,10 +116,11 @@ h700_run() {
 	[ -n "$SDL_GAMECONTROLLERCONFIG" ] || SDL_GAMECONTROLLERCONFIG="$(python3 "$h700_common/sdl_mapping.py" 2>/dev/null)"
 	export SDL_GAMECONTROLLERCONFIG
 	chmod +x "$1" 2>/dev/null
-	: > log.txt   # (both add to it: neither writes over the other's lines)
-	"$@" >> log.txt 2>&1 9>&- &
+	{ : > $log; } 2>/dev/null || log=/dev/null   # (a card that cannot be written to: the game says so on the screen)
+	# (both add to it: neither writes over the other's lines)
+	"$@" >> $log 2>&1 9>&- &
 	game=$!
-	python3 "$h700_common/exit_combo.py" "$game" >> log.txt 2>&1 9>&- &
+	python3 "$h700_common/exit_combo.py" "$game" >> $log 2>&1 9>&- &
 	combo=$!
 	wait "$game"; code=$?
 	kill "$combo" 2>/dev/null

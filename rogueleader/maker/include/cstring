@@ -1,0 +1,5 @@
+#pragma once
+extern "C" {
+void* memcpy(void* to, const void* from, unsigned long size) noexcept;
+void* memset(void* to, int value, unsigned long size) noexcept;
+}

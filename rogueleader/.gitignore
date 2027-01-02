@@ -1,0 +1,10 @@
+# Never in the repository: the game and what is made from it
+build/
+*.iso
+*.gcm
+*.ciso
+*.rvz
+*.wia
+# The recorded counts are names and numbers
+!pgo/game.profdata
+!maker/game.profdata

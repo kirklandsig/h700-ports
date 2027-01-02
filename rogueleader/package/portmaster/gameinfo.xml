@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Rogue Leader.sh</path>
+    <name>Star Wars Rogue Squadron II: Rogue Leader</name>
+    <desc>Lead Rogue Squadron as Luke Skywalker and Wedge Antilles: the trench of the first Death Star, the walkers on Hoth, the raid on Bespin and the fleet at Endor, in the X-wing, A-wing, B-wing, Y-wing, snowspeeder and Millennium Falcon. The GameCube game running natively, with no emulation. Needs your own USA disc image.</desc>
+    <releasedate>20011118T000000</releasedate>
+    <developer>Factor 5</developer>
+    <publisher>LucasArts</publisher>
+    <genre>Action</genre>
+    <image>./rogueleader/screenshot.png</image>
+  </game>
+</gameList>

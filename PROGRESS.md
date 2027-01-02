@@ -4,6 +4,27 @@ Dated updates on the work in progress, newest first. Handheld figures are from o
 The CPU targets 1.5 GHz and can slow down under sustained load. We label PC measurements and fixed tests.
 The [games table](README.md#games) lists releases and playable development builds.
 
+## 2027-01-01
+
+### Does Rogue Leader run at 30 fps in every mission now, also over Endor?
+
+Yes. [Version v0.2.0](rogueleader/) holds 30 fps or more in all 16 missions on the RG CubeXX, at the console's full resolution, and 60 where the handheld keeps that up. Endor itself ran at 60 fps nearly all the time. [The table](rogueleader/#how-fast-is-it) has every mission.
+
+The test builds described below reached 25 to 29 fps in that battle at 416×312. What changed since:
+
+- **The picture goes from the game straight to the Mali.** A thread reads the console's drawing commands, another makes the driver's calls. That renderer started from Producdevity's [Starlet](https://github.com/Producdevity/starlet) and stands in for Aurora and Dawn.
+- **Small draws are put together.** A large battle has thousands of draws of a few triangles. A thread of its own moves, lights and clips them on the processor, four vertices at a time, and the driver gets them in a few large groups.
+- **The driver's thread never waits for the screen.** Another thread shows the finished pictures.
+- **The sound chip's work has a thread of its own** and does not look ahead, so no result is ever waited for or thrown away.
+- **The download holds nothing of the game.** The first start translates and compiles the game's program on the handheld, from the player's own disc image. Code that the game loads from the disc while it runs is part of that; it used to be interpreted.
+- **The pace is even:** 60 pictures a second where that holds, 30 where it does not, and nothing in between.
+
+One bug took until the last evening: the game froze about once in an hour of flight. The console's game fetches parts of its memory only when it touches them. When that happened in the middle of a drawing command, the command was damaged and the graphics side lost its place. The fetch leaves the command alone now, and a command that cannot be read costs one picture at most.
+
+### Does Halo 2 hold 30 fps now?
+
+In its campaign, yes. [Version v1.0.0](https://github.com/kirklandsig/halo-2-anbernic-h700/releases) is the first complete download, for Knulli and for PortMaster. [Its measurements](https://github.com/kirklandsig/halo-2-anbernic-h700/blob/main/BENCHMARKS.md) tell how it got there.
+
 ## 2026-12-28
 
 ### How does Halo 2 run after the Delta Halo hairpin?

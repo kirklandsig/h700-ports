@@ -1,0 +1,13 @@
+GCC's own change of 2023 (bug 112480, in GCC 13.3) for the C++ library's headers, which the package of GCC 13.1 does not have yet:
+emptying a std::optional needs no branch. The renderer does it often, and the recorded counts of what runs expect it this way.
+--- a/optional
++++ b/optional
+@@ -316,6 +316,8 @@
+       {
+ 	if (this->_M_engaged)
+ 	  _M_destroy();
++	else // This seems redundant but improves codegen, see PR 112480.
++	  this->_M_engaged = false;
+       }
+     };
+ 

@@ -1,0 +1,4 @@
+Copy your disc image of Star Wars Rogue Squadron II: Rogue Leader for the GameCube into this folder, then start the game.
+
+It has to be the USA release, revision 0 (GSWE64), as an .iso, .gcm, .ciso, .rvz or .wia file. Its name does not matter.
+The image has to stay here: the game reads it while you play.
