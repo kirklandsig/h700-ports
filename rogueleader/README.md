@@ -57,7 +57,7 @@ Saves are in the folder `data` beside the game: `h700-ports/rogueleader/data`, o
 
 ## How fast is it?
 
-Measured on one RG CubeXX at its normal 1.5 GHz, with the player's program, in flights that a script flew. What counts is the time in which the ship can be steered; cutscenes and loading are left out. The game runs at 60 fps where the handheld keeps that up and at 30 where it does not; an average in between means that it changed.
+Measured on one RG CubeXX at its normal 1.5 GHz, with the player's program, in flights that a script flew. What counts is the time in which the ship can be steered; cutscenes and loading are left out. The game runs at 60 fps where the handheld keeps that up and at 30 where it does not; an average in between means that it changed. In Imperial Academy Heist, Strike at the Core and Triumph of the Empire the script loses within seconds. Some of the flights there used the cheat against damage, and one went on into the tunnels of Strike at the Core, where the ship soon got stuck on a wall.
 
 | Mission | In flight | Average | Late pictures | Longest |
 | --- | ---: | ---: | ---: | ---: |
@@ -68,14 +68,14 @@ Measured on one RG CubeXX at its normal 1.5 GHz, with the player's program, in f
 | Prisons of the Maw | 122 s | 41.6 fps | 0 | 39 ms |
 | Razor Rendezvous | 70 s | 59.7 fps | 1 (0.02 %) | 50 ms |
 | Vengeance on Kothlis | 116 s | 36.0 fps | 0 | 38 ms |
-| Imperial Academy Heist | 40 s | 30.0 fps | 0 | 34 ms |
+| Imperial Academy Heist | 118 s | 33.4 fps | 1 (0.03 %) | 42 ms |
 | Raid on Bespin | 127 s | 34.0 fps | 1 (0.02 %) | 200 ms |
 | Battle of Endor | 88 s | 59.9 fps | 1 (0.02 %) | 83 ms |
-| Strike at the Core | 21 s | 30.0 fps | 0 | 34 ms |
+| Strike at the Core | 150 s | 30.8 fps | 1 (0.02 %) | 50 ms |
 | Death Star Escape | 144 s | 60.0 fps | 0 | 33 ms |
 | The Asteroid Field | 106 s | 30.3 fps | 0 | 41 ms |
 | Endurance | 133 s | 58.9 fps | 2 (0.03 %) | 54 ms |
-| Triumph of the Empire | 29 s | 48.2 fps | 2 (0.14 %) | 71 ms |
+| Triumph of the Empire | 179 s | 54.2 fps | 6 (0.06 %) | 71 ms |
 | Revenge on Yavin | 98 s | 29.9 fps | 8 (0.27 %) | 51 ms |
 
 At 30 fps a picture stays for two refreshes of the screen; it is late when it stays for a third.
@@ -83,7 +83,7 @@ At 30 fps a picture stays for two refreshes of the screen; it is late when it st
 ## Known problems
 
 - Tested on one RG CubeXX with Knulli. The other handhelds have the same chip but have not been tried.
-- We flew the first minute and a half of every mission. With a test switch that wins a mission we went through its results to the next one, also after a new start, and from the last mission through the ending to the credits. A full playthrough remains to be done.
+- Our flights cover a minute or more of each mission (the table says how long). With a test switch that wins a mission we went through its results to the next one, also after a new start, and from the last mission through the ending to the credits. A full playthrough remains to be done.
 - Something that the game shows for the very first time can hold the picture up for a moment. It is prepared then and kept, so it happens once. The first start already prepares what our flights have met.
 - The picture is 4:3. The RG28XX, whose screen is mounted sideways, is not supported.
 - Texture packs, online co-op and achievements of Red Two are not part of this version.
